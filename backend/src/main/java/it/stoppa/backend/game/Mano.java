@@ -373,7 +373,8 @@ public final class Mano {
 		int giocatore = giocatoreDiTurno();
 		int gia = puntate.getOrDefault(giocatore, 0);
 		if (gettoni <= gia) {
-			throw new IllegalArgumentException("hai gia' messo " + gia + " gettoni: per restare si usa vedo");
+			throw new IllegalArgumentException("hai gia' messo " + gia + (gia == 1 ? " gettone" : " gettoni")
+					+ ": per restare si usa vedo");
 		}
 		if (gettoni <= puntataMassima) {
 			throw new IllegalArgumentException("per pareggiare la puntata di " + puntataMassima + " si usa vedo");

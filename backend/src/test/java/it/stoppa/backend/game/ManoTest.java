@@ -262,6 +262,20 @@ class ManoTest {
 	}
 
 	@Test
+	void unGettoneGiaPuntatoVaAlSingolare() {
+		Mano mano = mano();
+		mano.punta(1);
+		mano.punta(2);
+		mano.vedo();
+		mano.vedo();
+
+		IllegalArgumentException errore = assertThrows(IllegalArgumentException.class, () -> mano.punta(1));
+
+		assertTrue(errore.getMessage().contains("1 gettone"), errore.getMessage());
+		assertFalse(errore.getMessage().contains("1 gettoni"), errore.getMessage());
+	}
+
+	@Test
 	void nonSiPuoContestareConMenoDelPuntoDichiarato() {
 		Mano mano = mano();
 		mano.punta(3);

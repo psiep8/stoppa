@@ -2,7 +2,16 @@ import { Component, OnDestroy, OnInit, computed, inject, input, output, signal }
 import { CanaleStanza } from './canale-stanza';
 import { coloreDi } from './colori';
 import { EsitoDichiarazione } from './esito-dichiarazione';
-import { Carta, StatoTavolo, chiamataApi, etichettaSeme, etichettaValore, quantitaPunti as puntiTesto } from './gioco';
+import {
+  Carta,
+  StatoTavolo,
+  chiamataApi,
+  etichettaSeme,
+  etichettaValore,
+  quantitaGettoni as gettoniTesto,
+  quantitaPunti as puntiTesto,
+  quantitaVolte as volteTesto,
+} from './gioco';
 import { PiattoFiches } from './piatto-fiches';
 import { PilaFiches } from './pila-fiches';
 import { PuntateTavolo } from './puntate-tavolo';
@@ -43,6 +52,10 @@ export class Tavolo implements OnInit, OnDestroy {
   protected readonly dichiarazione = signal(1);
 
   protected readonly quantitaPunti = puntiTesto;
+
+  protected readonly quantitaGettoni = gettoniTesto;
+
+  protected readonly quantitaVolte = volteTesto;
 
   /** La vista POV: il tavolo davanti e le carte in mano, anche da PC. */
   protected readonly pov = this.vista.pov;

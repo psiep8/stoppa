@@ -152,7 +152,7 @@
                 @if (s.mano.bluffRimasti === 0) {
                   <p class="dichiarazione-nota">Hanno accettato: ora devi dire la verità.</p>
                 } @else if (s.mano.bluffRimasti < 3) {
-                  <p class="dichiarazione-nota">Hanno accettato: puoi bluffare ancora {{ s.mano.bluffRimasti }} volte.</p>
+                  <p class="dichiarazione-nota">Hanno accettato: puoi bluffare ancora {{ s.mano.bluffRimasti }} {{ quantitaVolte(s.mano.bluffRimasti) }}.</p>
                 }
                 <p class="dichiarazione-nota">Il tuo punto: {{ s.tuoiPunti }}.</p>
                 <div class="dichiarazione-azioni">
@@ -211,7 +211,7 @@
             [coperte]="!(io()?.fichesInVista ?? false)"
             [piccola]="true"
           />
-          <span class="pov-io-nota">{{ io()?.fiches }} gettoni</span>
+          <span class="pov-io-nota">{{ io()?.fiches }} {{ quantitaGettoni(io()?.fiches ?? 0) }}</span>
           @if ((io()?.debito ?? 0) > 0) {
             <span class="pov-io-nota rosso">debito {{ io()?.debito }}</span>
           }
@@ -354,7 +354,7 @@
                 @if (s.mano.bluffRimasti === 0) {
                   <p class="dichiarazione-nota">Hanno accettato: ora devi dire la verità.</p>
                 } @else if (s.mano.bluffRimasti < 3) {
-                  <p class="dichiarazione-nota">Hanno accettato: puoi bluffare ancora {{ s.mano.bluffRimasti }} volte.</p>
+                  <p class="dichiarazione-nota">Hanno accettato: puoi bluffare ancora {{ s.mano.bluffRimasti }} {{ quantitaVolte(s.mano.bluffRimasti) }}.</p>
                 }
                 <p class="dichiarazione-nota">Il tuo punto: {{ s.tuoiPunti }}.</p>
                 <div class="dichiarazione-azioni">

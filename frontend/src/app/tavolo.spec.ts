@@ -255,6 +255,24 @@ describe('Tavolo', () => {
     expect(fumetti?.textContent).not.toContain('Ho detto 1 punti');
   });
 
+  it('con un gettone e un bluff usa i singolari', () => {
+    const fixture = apriTavolo();
+    const giocatori = [{ ...giocatore(0, 'Peppa'), fiches: 1 }, giocatore(1, 'Bot 1')];
+    invia(
+      fixture,
+      stato(
+        { giocatori, puoiDichiarare: true },
+        { inDichiarazione: true, dichiarazione: 0, bluffRimasti: 1 },
+      ),
+    );
+
+    const pagina = fixture.nativeElement as HTMLElement;
+    expect(pagina.textContent).toContain('1 gettone');
+    expect(pagina.textContent).toContain('ancora 1 volta');
+    expect(pagina.textContent).not.toContain('1 gettoni');
+    expect(pagina.textContent).not.toContain('1 volte');
+  });
+
   it('con un punto anche la dichiarazione aperta va al singolare', () => {
     const fixture = apriTavolo();
     invia(

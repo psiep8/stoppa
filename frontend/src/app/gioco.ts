@@ -143,9 +143,24 @@ export function chiamataApi<T>(url: string, corpo?: unknown, sessione?: string):
   return inviaApi<T>(url, corpo === undefined ? 'GET' : 'POST', corpo, sessione);
 }
 
+/** La parola giusta per una quantita': «1 gettone», «2 gettoni». */
+export function quantita(numero: number, singolare: string, plurale: string): string {
+  return numero === 1 ? singolare : plurale;
+}
+
 /** «1 punto» al singolare, «2 punti» al plurale. */
 export function quantitaPunti(punti: number): string {
-  return punti === 1 ? 'punto' : 'punti';
+  return quantita(punti, 'punto', 'punti');
+}
+
+/** «1 gettone» al singolare, «2 gettoni» al plurale. */
+export function quantitaGettoni(gettoni: number): string {
+  return quantita(gettoni, 'gettone', 'gettoni');
+}
+
+/** «1 volta» al singolare, «2 volte» al plurale. */
+export function quantitaVolte(volte: number): string {
+  return quantita(volte, 'volta', 'volte');
 }
 
 export function etichettaSeme(seme: string): string {
