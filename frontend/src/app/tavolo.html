@@ -108,35 +108,7 @@
               <p class="pov-esito">Nessuno ha puntato</p>
             } @else {
               <p class="pov-esito">{{ s.mano.vincitori.join(' e ') }} vince la mano</p>
-              @if (s.mano.puntino === 0) {
-                <div class="fumetti">
-                  @if (s.mano.esitoDichiarazione === 'non-sei-buono') {
-                    <p class="fumetto bluff" style="--i: 0">
-                      <span class="chi">{{ s.mano.dichiarante }}</span>
-                      «Ho detto {{ s.mano.dichiarazione }} punti.»
-                    </p>
-                    <p class="fumetto risposta" style="--i: 1">
-                      <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                      «Non sei buono: ne ho {{ s.mano.puntiVincenti }}.»
-                    </p>
-                  } @else if (s.mano.esitoDichiarazione === 'buono-di-mano') {
-                    <p class="fumetto risposta" style="--i: 0">
-                      <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                      «Sono buono io di mano: {{ s.mano.puntiVincenti }} punti.»
-                    </p>
-                  } @else if (s.mano.esitoDichiarazione === 'buono') {
-                    <p class="fumetto risposta" style="--i: 0">
-                      <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                      «Sono buono io: ne ho {{ s.mano.puntiVincenti }}.»
-                    </p>
-                  } @else if (s.mano.esitoDichiarazione === 'accettata') {
-                    <p class="fumetto" style="--i: 0">
-                      <span class="chi">{{ s.mano.dichiarante }}</span>
-                      «Nessuno contesta: è mia con {{ s.mano.dichiarazione }} punti.»
-                    </p>
-                  }
-                </div>
-              }
+              <app-esito-dichiarazione [mano]="s.mano" />
               <div class="pov-vinte">
                 @for (c of s.mano.carteVincenti; track c.file) {
                   <img class="carta gira" [src]="immagine(c.file)" [alt]="descrizione(c)" />
@@ -343,35 +315,7 @@
                 <p class="testo">1 gettone al cartaro.</p>
               } @else {
                 <p class="esito-titolo">{{ s.mano.vincitori.join(' e ') }}<span> vince la mano</span></p>
-                @if (s.mano.puntino === 0) {
-                  <div class="fumetti">
-                    @if (s.mano.esitoDichiarazione === 'non-sei-buono') {
-                      <p class="fumetto bluff" style="--i: 0">
-                        <span class="chi">{{ s.mano.dichiarante }}</span>
-                        «Ho detto {{ s.mano.dichiarazione }} punti.»
-                      </p>
-                      <p class="fumetto risposta" style="--i: 1">
-                        <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                        «Non sei buono: ne ho {{ s.mano.puntiVincenti }}.»
-                      </p>
-                    } @else if (s.mano.esitoDichiarazione === 'buono-di-mano') {
-                      <p class="fumetto risposta" style="--i: 0">
-                        <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                        «Sono buono io di mano: {{ s.mano.puntiVincenti }} punti.»
-                      </p>
-                    } @else if (s.mano.esitoDichiarazione === 'buono') {
-                      <p class="fumetto risposta" style="--i: 0">
-                        <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                        «Sono buono io: ne ho {{ s.mano.puntiVincenti }}.»
-                      </p>
-                    } @else if (s.mano.esitoDichiarazione === 'accettata') {
-                      <p class="fumetto" style="--i: 0">
-                        <span class="chi">{{ s.mano.dichiarante }}</span>
-                        «Nessuno contesta: è mia con {{ s.mano.dichiarazione }} punti.»
-                      </p>
-                    }
-                  </div>
-                }
+                <app-esito-dichiarazione [mano]="s.mano" />
                 <div class="carte-vinte">
                   @for (c of s.mano.carteVincenti; track c.file; let i = $index) {
                     <img class="carta gira" [src]="immagine(c.file)" [alt]="descrizione(c)" [style.--i]="i" />

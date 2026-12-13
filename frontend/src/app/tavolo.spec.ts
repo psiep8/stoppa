@@ -220,4 +220,27 @@ describe('Tavolo', () => {
     expect(pagina.textContent).not.toContain('Ho detto 16');
     expect(pagina.querySelector('.fumetti')?.textContent).toContain('Ho 39 punti');
   });
+
+  it('a fine mano senza puntino mostra i fumetti della dichiarazione', () => {
+    const fixture = apriTavolo();
+    invia(
+      fixture,
+      stato(
+        {},
+        {
+          chiusa: true,
+          piatto: 1,
+          vincitori: ['Peppa'],
+          esitoDichiarazione: 'non-sei-buono',
+          dichiarante: 'Bot 1',
+          dichiarazione: 16,
+          puntiVincenti: 28,
+        },
+      ),
+    );
+
+    const fumetti = (fixture.nativeElement as HTMLElement).querySelector('.fumetti');
+    expect(fumetti?.textContent).toContain('Ho detto 16 punti');
+    expect(fumetti?.textContent).toContain('Non sei buono');
+  });
 });

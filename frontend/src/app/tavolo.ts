@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { CanaleStanza } from './canale-stanza';
 import { coloreDi } from './colori';
+import { EsitoDichiarazione } from './esito-dichiarazione';
 import { Carta, StatoTavolo, chiamataApi, etichettaSeme, etichettaValore } from './gioco';
 import { PiattoFiches } from './piatto-fiches';
 import { PilaFiches } from './pila-fiches';
@@ -13,7 +14,7 @@ import { Vista } from './vista';
   selector: 'app-tavolo',
   templateUrl: './tavolo.html',
   styleUrl: './tavolo.css',
-  imports: [PilaFiches, PiattoFiches, PuntateTavolo, PuntinoTavolo],
+  imports: [PilaFiches, PiattoFiches, PuntateTavolo, PuntinoTavolo, EsitoDichiarazione],
 })
 export class Tavolo implements OnInit, OnDestroy {
   readonly esci = output<void>();
