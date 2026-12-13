@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { GiocatoreTavolo, ManoTavolo } from './gioco';
+import { GiocatoreTavolo, ManoTavolo, quantitaPunti as puntiTesto } from './gioco';
 
 /**
  * Il risultato del puntino: piatto a parte, vincitore e annunci automatici.
@@ -12,7 +12,7 @@ import { GiocatoreTavolo, ManoTavolo } from './gioco';
       <div class="puntino-esito">
         <p [class]="compatta() ? 'pov-occhiello' : 'occhiello'">Puntino · {{ mano().puntino }} gettoni</p>
         <p [class]="compatta() ? 'pov-esito' : 'testo'">
-          Vince {{ mano().vincitorePuntino }} con {{ mano().puntiPuntino }} punti
+          Vince {{ mano().vincitorePuntino }} con {{ mano().puntiPuntino }} {{ quantitaPunti(mano().puntiPuntino) }}
         </p>
         <div class="fumetti">
           @for (voce of mano().vociPuntino; track voce.giocatore; let i = $index) {
@@ -21,7 +21,7 @@ import { GiocatoreTavolo, ManoTavolo } from './gioco';
               @if (voce.buono) {
                 «Sei buono.»
               } @else {
-                «Ho {{ voce.punti }} punti.»
+                «Ho {{ voce.punti }} {{ quantitaPunti(voce.punti) }}.»
               }
             </p>
           }
@@ -37,4 +37,6 @@ export class PuntinoTavolo {
 
   /** Vero nella POV: testi più piccoli. */
   readonly compatta = input(false);
+
+  protected readonly quantitaPunti = puntiTesto;
 }

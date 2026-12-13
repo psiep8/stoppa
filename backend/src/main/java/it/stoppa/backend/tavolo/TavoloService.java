@@ -214,7 +214,8 @@ public class TavoloService {
 		if (partita.finita()) {
 			Giocatore primo = partita.giocatori().get(partita.classifica().getFirst());
 			aggiungiEvento(accesso.tavolo,
-					"Partita finita · vince " + primo.nome() + " con " + primo.punteggio() + " punti");
+					"Partita finita · vince " + primo.nome() + " con " + primo.punteggio() + " "
+							+ quantitaPunti(primo.punteggio()));
 			return annuncia(accesso);
 		}
 		aggiungiEvento(accesso.tavolo,
@@ -393,6 +394,10 @@ public class TavoloService {
 		int gettoni = Math.min(massima + 1 + tavolo.random.nextInt(2), Mano.TETTO_PUNTATA);
 		tavolo.partita.punta(gettoni);
 		aggiungiEvento(tavolo, nome + " rilancia a " + gettoni);
+	}
+
+	private static String quantitaPunti(int punti) {
+		return punti == 1 ? "punto" : "punti";
 	}
 
 	private String esitoMano(PartitaTavolo tavolo) {

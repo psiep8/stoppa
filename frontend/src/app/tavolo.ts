@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, computed, inject, input, output, signal }
 import { CanaleStanza } from './canale-stanza';
 import { coloreDi } from './colori';
 import { EsitoDichiarazione } from './esito-dichiarazione';
-import { Carta, StatoTavolo, chiamataApi, etichettaSeme, etichettaValore } from './gioco';
+import { Carta, StatoTavolo, chiamataApi, etichettaSeme, etichettaValore, quantitaPunti as puntiTesto } from './gioco';
 import { PiattoFiches } from './piatto-fiches';
 import { PilaFiches } from './pila-fiches';
 import { PuntateTavolo } from './puntate-tavolo';
@@ -41,6 +41,8 @@ export class Tavolo implements OnInit, OnDestroy {
 
   /** Punti da dichiarare: si scelgono con i bottoni o si scrivono. */
   protected readonly dichiarazione = signal(1);
+
+  protected readonly quantitaPunti = puntiTesto;
 
   /** La vista POV: il tavolo davanti e le carte in mano, anche da PC. */
   protected readonly pov = this.vista.pov;

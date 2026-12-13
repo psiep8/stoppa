@@ -143,6 +143,11 @@ export function chiamataApi<T>(url: string, corpo?: unknown, sessione?: string):
   return inviaApi<T>(url, corpo === undefined ? 'GET' : 'POST', corpo, sessione);
 }
 
+/** «1 punto» al singolare, «2 punti» al plurale. */
+export function quantitaPunti(punti: number): string {
+  return punti === 1 ? 'punto' : 'punti';
+}
+
 export function etichettaSeme(seme: string): string {
   return seme.charAt(0) + seme.slice(1).toLowerCase();
 }

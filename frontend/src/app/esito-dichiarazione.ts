@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { ManoTavolo } from './gioco';
+import { ManoTavolo, quantitaPunti as puntiTesto } from './gioco';
 
 /**
  * I fumetti della dichiarazione a fine mano: la POV e il tavolo mostrano gli
@@ -24,7 +24,7 @@ import { ManoTavolo } from './gioco';
         } @else if (mano().esitoDichiarazione === 'buono-di-mano') {
           <p class="fumetto risposta" style="--i: 0">
             <span class="chi">{{ mano().vincitori[0] }}</span>
-            «Sono buono io di mano: {{ mano().puntiVincenti }} punti.»
+            «Sono buono io di mano: {{ mano().puntiVincenti }} {{ quantitaPunti(mano().puntiVincenti) }}.»
           </p>
         } @else if (mano().esitoDichiarazione === 'buono') {
           <p class="fumetto risposta" style="--i: 0">
@@ -44,8 +44,5 @@ import { ManoTavolo } from './gioco';
 export class EsitoDichiarazione {
   readonly mano = input.required<ManoTavolo>();
 
-  /** «1 punto» al singolare, «2 punti» al plurale. */
-  protected quantitaPunti(punti: number): string {
-    return punti === 1 ? 'punto' : 'punti';
-  }
+  protected readonly quantitaPunti = puntiTesto;
 }

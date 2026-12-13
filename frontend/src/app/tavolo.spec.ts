@@ -88,6 +88,22 @@ function inDichiarazione(punti: number): StatoTavolo {
   return stato({ puoiDichiarare: true, tuoiPunti: punti }, { inDichiarazione: true, dichiarazione: 0 });
 }
 
+/** Mano chiusa in cui Bot 1 ha dichiarato e non e' buono. */
+function chiusaNonSeiBuono(dichiarazione: number): StatoTavolo {
+  return stato(
+    {},
+    {
+      chiusa: true,
+      piatto: 1,
+      vincitori: ['Peppa'],
+      esitoDichiarazione: 'non-sei-buono',
+      dichiarante: 'Bot 1',
+      dichiarazione,
+      puntiVincenti: 28,
+    },
+  );
+}
+
 describe('Tavolo', () => {
   let canale: CanaleFinto;
 
@@ -223,21 +239,7 @@ describe('Tavolo', () => {
 
   it('a fine mano senza puntino mostra i fumetti della dichiarazione', () => {
     const fixture = apriTavolo();
-    invia(
-      fixture,
-      stato(
-        {},
-        {
-          chiusa: true,
-          piatto: 1,
-          vincitori: ['Peppa'],
-          esitoDichiarazione: 'non-sei-buono',
-          dichiarante: 'Bot 1',
-          dichiarazione: 16,
-          puntiVincenti: 28,
-        },
-      ),
-    );
+    invia(fixture, chiusaNonSeiBuono(16));
 
     const fumetti = (fixture.nativeElement as HTMLElement).querySelector('.fumetti');
     expect(fumetti?.textContent).toContain('Ho detto 16 punti');
@@ -246,24 +248,27 @@ describe('Tavolo', () => {
 
   it('con un punto la dichiarazione va al singolare', () => {
     const fixture = apriTavolo();
-    invia(
-      fixture,
-      stato(
-        {},
-        {
-          chiusa: true,
-          piatto: 1,
-          vincitori: ['Peppa'],
-          esitoDichiarazione: 'non-sei-buono',
-          dichiarante: 'Bot 1',
-          dichiarazione: 1,
-          puntiVincenti: 28,
-        },
-      ),
-    );
+    invia(fixture, chiusaNonSeiBuono(1));
 
     const fumetti = (fixture.nativeElement as HTMLElement).querySelector('.fumetti');
     expect(fumetti?.textContent).toContain('Ho detto 1 punto.');
     expect(fumetti?.textContent).not.toContain('Ho detto 1 punti');
+  });
+
+  it('con un punto anche la dichiarazione aperta va al singolare', () => {
+    const fixture = apriTavolo();
+    invia(
+      fixture,
+      stato(
+        { puoiRispondere: true, puoiContestare: false },
+        { inDichiarazione: true, dichiarante: 'Bot 1', dichiarazione: 1 },
+      ),
+    );
+
+    const sezione = (fixture.nativeElement as HTMLElement).querySelector('.dichiarazione');
+    expect(sezione?.textContent).toContain('«Ho 1 punto.»');
+    expect(sezione?.textContent).toContain('Hai meno di 1 punto:');
+    expect(sezione?.textContent).not.toContain('Ho 1 punti');
+    expect(sezione?.textContent).not.toContain('meno di 1 punti');
   });
 });
