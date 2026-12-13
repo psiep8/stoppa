@@ -15,7 +15,7 @@ import { ManoTavolo } from './gioco';
         @if (mano().esitoDichiarazione === 'non-sei-buono') {
           <p class="fumetto bluff" style="--i: 0">
             <span class="chi">{{ mano().dichiarante }}</span>
-            «Ho detto {{ mano().dichiarazione }} punti.»
+            «Ho detto {{ mano().dichiarazione }} {{ quantitaPunti(mano().dichiarazione) }}.»
           </p>
           <p class="fumetto risposta" style="--i: 1">
             <span class="chi">{{ mano().vincitori[0] }}</span>
@@ -34,7 +34,7 @@ import { ManoTavolo } from './gioco';
         } @else if (mano().esitoDichiarazione === 'accettata') {
           <p class="fumetto" style="--i: 0">
             <span class="chi">{{ mano().dichiarante }}</span>
-            «Nessuno contesta: è mia con {{ mano().dichiarazione }} punti.»
+            «Nessuno contesta: è mia con {{ mano().dichiarazione }} {{ quantitaPunti(mano().dichiarazione) }}.»
           </p>
         }
       </div>
@@ -43,4 +43,9 @@ import { ManoTavolo } from './gioco';
 })
 export class EsitoDichiarazione {
   readonly mano = input.required<ManoTavolo>();
+
+  /** «1 punto» al singolare, «2 punti» al plurale. */
+  protected quantitaPunti(punti: number): string {
+    return punti === 1 ? 'punto' : 'punti';
+  }
 }

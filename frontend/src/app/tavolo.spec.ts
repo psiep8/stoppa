@@ -243,4 +243,27 @@ describe('Tavolo', () => {
     expect(fumetti?.textContent).toContain('Ho detto 16 punti');
     expect(fumetti?.textContent).toContain('Non sei buono');
   });
+
+  it('con un punto la dichiarazione va al singolare', () => {
+    const fixture = apriTavolo();
+    invia(
+      fixture,
+      stato(
+        {},
+        {
+          chiusa: true,
+          piatto: 1,
+          vincitori: ['Peppa'],
+          esitoDichiarazione: 'non-sei-buono',
+          dichiarante: 'Bot 1',
+          dichiarazione: 1,
+          puntiVincenti: 28,
+        },
+      ),
+    );
+
+    const fumetti = (fixture.nativeElement as HTMLElement).querySelector('.fumetti');
+    expect(fumetti?.textContent).toContain('Ho detto 1 punto.');
+    expect(fumetti?.textContent).not.toContain('Ho detto 1 punti');
+  });
 });
