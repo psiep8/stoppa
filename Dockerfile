@@ -2,7 +2,7 @@
 # Un solo contenitore, una sola origine: /api e /ws/lobby rispondono sullo stesso host.
 
 # --- 1. Frontend: da sorgenti Angular a file statici ---
-FROM node:22-alpine AS frontend
+FROM node:26-alpine AS frontend
 WORKDIR /lavoro
 
 # Prima solo i manifest, cosi' npm ci resta in cache quando cambia il codice.
