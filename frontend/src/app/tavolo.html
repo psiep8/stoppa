@@ -108,39 +108,42 @@
               <p class="pov-esito">Nessuno ha puntato</p>
             } @else {
               <p class="pov-esito">{{ s.mano.vincitori.join(' e ') }} vince la mano</p>
-              <div class="fumetti">
-                @if (s.mano.esitoDichiarazione === 'non-sei-buono') {
-                  <p class="fumetto bluff" style="--i: 0">
-                    <span class="chi">{{ s.mano.dichiarante }}</span>
-                    «Ho detto {{ s.mano.dichiarazione }} punti.»
-                  </p>
-                  <p class="fumetto risposta" style="--i: 1">
-                    <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                    «Non sei buono: ne ho {{ s.mano.puntiVincenti }}.»
-                  </p>
-                } @else if (s.mano.esitoDichiarazione === 'buono-di-mano') {
-                  <p class="fumetto risposta" style="--i: 0">
-                    <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                    «Sono buono io di mano: {{ s.mano.puntiVincenti }} punti.»
-                  </p>
-                } @else if (s.mano.esitoDichiarazione === 'buono') {
-                  <p class="fumetto risposta" style="--i: 0">
-                    <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                    «Sono buono io: ne ho {{ s.mano.puntiVincenti }}.»
-                  </p>
-                } @else if (s.mano.esitoDichiarazione === 'accettata') {
-                  <p class="fumetto" style="--i: 0">
-                    <span class="chi">{{ s.mano.dichiarante }}</span>
-                    «Nessuno contesta: è mia con {{ s.mano.dichiarazione }} punti.»
-                  </p>
-                }
-              </div>
+              @if (s.mano.puntino === 0) {
+                <div class="fumetti">
+                  @if (s.mano.esitoDichiarazione === 'non-sei-buono') {
+                    <p class="fumetto bluff" style="--i: 0">
+                      <span class="chi">{{ s.mano.dichiarante }}</span>
+                      «Ho detto {{ s.mano.dichiarazione }} punti.»
+                    </p>
+                    <p class="fumetto risposta" style="--i: 1">
+                      <span class="chi">{{ s.mano.vincitori[0] }}</span>
+                      «Non sei buono: ne ho {{ s.mano.puntiVincenti }}.»
+                    </p>
+                  } @else if (s.mano.esitoDichiarazione === 'buono-di-mano') {
+                    <p class="fumetto risposta" style="--i: 0">
+                      <span class="chi">{{ s.mano.vincitori[0] }}</span>
+                      «Sono buono io di mano: {{ s.mano.puntiVincenti }} punti.»
+                    </p>
+                  } @else if (s.mano.esitoDichiarazione === 'buono') {
+                    <p class="fumetto risposta" style="--i: 0">
+                      <span class="chi">{{ s.mano.vincitori[0] }}</span>
+                      «Sono buono io: ne ho {{ s.mano.puntiVincenti }}.»
+                    </p>
+                  } @else if (s.mano.esitoDichiarazione === 'accettata') {
+                    <p class="fumetto" style="--i: 0">
+                      <span class="chi">{{ s.mano.dichiarante }}</span>
+                      «Nessuno contesta: è mia con {{ s.mano.dichiarazione }} punti.»
+                    </p>
+                  }
+                </div>
+              }
               <div class="pov-vinte">
                 @for (c of s.mano.carteVincenti; track c.file) {
                   <img class="carta gira" [src]="immagine(c.file)" [alt]="descrizione(c)" />
                 }
               </div>
             }
+            <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" [compatta]="true" />
             @if (!s.finita) {
               @if (s.puoiProssimaMano) {
                 <button type="button" class="cta" (click)="prossimaMano()" [disabled]="attesa()">
@@ -201,6 +204,12 @@
           } @else {
             <app-piatto [quantita]="s.mano.piatto" [seme]="codice()" />
             <p class="pov-occhiello">nel piatto</p>
+            @if (s.mano.puntino > 0) {
+              <p class="pov-occhiello">
+                <app-pila [quantita]="s.mano.puntino" colore="oro" [piccola]="true" />
+                nel puntino
+              </p>
+            }
             <p class="pov-turno" [class.mio]="s.toccaATe">
               @if (s.toccaATe) {
                 Tocca a te
@@ -334,39 +343,42 @@
                 <p class="testo">1 gettone al cartaro.</p>
               } @else {
                 <p class="esito-titolo">{{ s.mano.vincitori.join(' e ') }}<span> vince la mano</span></p>
-                <div class="fumetti">
-                  @if (s.mano.esitoDichiarazione === 'non-sei-buono') {
-                    <p class="fumetto bluff" style="--i: 0">
-                      <span class="chi">{{ s.mano.dichiarante }}</span>
-                      «Ho detto {{ s.mano.dichiarazione }} punti.»
-                    </p>
-                    <p class="fumetto risposta" style="--i: 1">
-                      <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                      «Non sei buono: ne ho {{ s.mano.puntiVincenti }}.»
-                    </p>
-                  } @else if (s.mano.esitoDichiarazione === 'buono-di-mano') {
-                    <p class="fumetto risposta" style="--i: 0">
-                      <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                      «Sono buono io di mano: {{ s.mano.puntiVincenti }} punti.»
-                    </p>
-                  } @else if (s.mano.esitoDichiarazione === 'buono') {
-                    <p class="fumetto risposta" style="--i: 0">
-                      <span class="chi">{{ s.mano.vincitori[0] }}</span>
-                      «Sono buono io: ne ho {{ s.mano.puntiVincenti }}.»
-                    </p>
-                  } @else if (s.mano.esitoDichiarazione === 'accettata') {
-                    <p class="fumetto" style="--i: 0">
-                      <span class="chi">{{ s.mano.dichiarante }}</span>
-                      «Nessuno contesta: è mia con {{ s.mano.dichiarazione }} punti.»
-                    </p>
-                  }
-                </div>
+                @if (s.mano.puntino === 0) {
+                  <div class="fumetti">
+                    @if (s.mano.esitoDichiarazione === 'non-sei-buono') {
+                      <p class="fumetto bluff" style="--i: 0">
+                        <span class="chi">{{ s.mano.dichiarante }}</span>
+                        «Ho detto {{ s.mano.dichiarazione }} punti.»
+                      </p>
+                      <p class="fumetto risposta" style="--i: 1">
+                        <span class="chi">{{ s.mano.vincitori[0] }}</span>
+                        «Non sei buono: ne ho {{ s.mano.puntiVincenti }}.»
+                      </p>
+                    } @else if (s.mano.esitoDichiarazione === 'buono-di-mano') {
+                      <p class="fumetto risposta" style="--i: 0">
+                        <span class="chi">{{ s.mano.vincitori[0] }}</span>
+                        «Sono buono io di mano: {{ s.mano.puntiVincenti }} punti.»
+                      </p>
+                    } @else if (s.mano.esitoDichiarazione === 'buono') {
+                      <p class="fumetto risposta" style="--i: 0">
+                        <span class="chi">{{ s.mano.vincitori[0] }}</span>
+                        «Sono buono io: ne ho {{ s.mano.puntiVincenti }}.»
+                      </p>
+                    } @else if (s.mano.esitoDichiarazione === 'accettata') {
+                      <p class="fumetto" style="--i: 0">
+                        <span class="chi">{{ s.mano.dichiarante }}</span>
+                        «Nessuno contesta: è mia con {{ s.mano.dichiarazione }} punti.»
+                      </p>
+                    }
+                  </div>
+                }
                 <div class="carte-vinte">
                   @for (c of s.mano.carteVincenti; track c.file; let i = $index) {
                     <img class="carta gira" [src]="immagine(c.file)" [alt]="descrizione(c)" [style.--i]="i" />
                   }
                 </div>
               }
+              <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" />
               @if (!s.finita && s.puoiProssimaMano) {
                 <button type="button" class="cta" (click)="prossimaMano()" [disabled]="attesa()">
                   {{ ultimaMano() ? 'Fine partita' : 'Prossima mano' }}
@@ -424,6 +436,11 @@
               <app-piatto [quantita]="s.mano.piatto" [seme]="codice()" />
               <span class="occhiello">nel piatto</span>
             </div>
+            @if (s.mano.puntino > 0) {
+              <p class="sul-tavolo">
+                <app-pila [quantita]="s.mano.puntino" colore="oro" [piccola]="true" /> nel puntino
+              </p>
+            }
             @if (s.mano.puntataMassima > 0) {
               <p class="sul-tavolo"><app-pila [quantita]="s.mano.puntataMassima" colore="oro" [piccola]="true" /> puntata più alta</p>
             }

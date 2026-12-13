@@ -15,6 +15,9 @@ import java.util.Set;
  * la puntata piu' alta) o puntare di piu'. Le puntate si chiudono quando tutti
  * quelli rimasti in gioco hanno messo lo stesso numero di gettoni, oppure
  * quando ne resta uno solo. Il massimo per puntata e' di dieci gettoni.
+ *
+ * Quando tutti hanno due carte, ognuno paga subito un gettone nel puntino, un
+ * piatto a parte che alla chiusura va a chi ha il punto piu' alto.
  */
 public final class Mano {
 
@@ -73,6 +76,15 @@ public final class Mano {
 
 	private List<Carta> carteVincenti = List.of();
 
+	/** Il puntino delle mani a due carte: un gettone a testa in un piatto a parte. */
+	private final int puntino;
+
+	private int vincitorePuntino = -1;
+
+	private int puntiPuntino;
+
+	private List<VocePuntino> vociPuntino = List.of();
+
 	public Mano(int numero, int cartaro, List<Giocatore> giocatori, List<List<Carta>> carte) {
 		if (giocatori.size() < 2) {
 			throw new IllegalArgumentException("servono almeno due giocatori");
@@ -89,6 +101,11 @@ public final class Mano {
 			this.ordine.add((this.cartaro + i) % giocatori.size());
 		}
 		this.attivi.addAll(ordine);
+		boolean dueCarteATesta = !this.carte.isEmpty() && this.carte.stream().allMatch(riga -> riga.size() == 2);
+		this.puntino = dueCarteATesta ? giocatori.size() : 0;
+		if (this.puntino > 0) {
+			this.giocatori.forEach(giocatore -> giocatore.scalaFiches(1));
+		}
 	}
 
 	public int numero() {
@@ -117,6 +134,22 @@ public final class Mano {
 
 	public List<Carta> carteVincenti() {
 		return carteVincenti;
+	}
+
+	public int puntino() {
+		return puntino;
+	}
+
+	public int vincitorePuntino() {
+		return vincitorePuntino;
+	}
+
+	public int puntiPuntino() {
+		return puntiPuntino;
+	}
+
+	public List<VocePuntino> vociPuntino() {
+		return vociPuntino;
 	}
 
 	public List<Carta> carteDi(int giocatore) {
@@ -415,7 +448,34 @@ public final class Mano {
 		return true;
 	}
 
+	/**
+	 * Alla chiusura il puntino va a chi ha il punto piu' alto. Le voci sono
+	 * l'annuncio automatico: chi supera il punto gia' detto lo dice, gli altri
+	 * rispondono "sei buono". A parita' vince chi parla prima nell'ordine.
+	 */
+	private void chiudiPuntino() {
+		if (puntino == 0 || vincitorePuntino >= 0) {
+			return;
+		}
+		int migliore = -1;
+		List<VocePuntino> voci = new ArrayList<>(ordine.size());
+		for (int giocatore : ordine) {
+			int suoi = Punteggio.calcola(carte.get(giocatore));
+			if (suoi > migliore) {
+				migliore = suoi;
+				vincitorePuntino = giocatore;
+				voci.add(new VocePuntino(giocatore, suoi, false));
+			} else {
+				voci.add(new VocePuntino(giocatore, 0, true));
+			}
+		}
+		puntiPuntino = migliore;
+		vociPuntino = List.copyOf(voci);
+		giocatori.get(vincitorePuntino).aggiungiFiches(puntino);
+	}
+
 	private void vince(int giocatore) {
+		chiudiPuntino();
 		vincitori = List.of(giocatore);
 		// si mostrano solo le carte che fanno il punto, non tutta la mano
 		carteVincenti = Punteggio.carteDelPunto(carte.get(giocatore));
@@ -423,6 +483,7 @@ public final class Mano {
 	}
 
 	private void chiudiSenzaPuntate() {
+		chiudiPuntino();
 		senzaPuntate = true;
 		vincitori = List.of();
 		carteVincenti = List.of();

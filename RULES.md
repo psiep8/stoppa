@@ -66,6 +66,19 @@ insieme e si rifa' il punto con lo stesso criterio: vince chi totalizza piu' pun
   giocatore resta senza gettoni scatta il **cambio automatico da 10**, che copre
   quello che deve.
 
+## Puntino
+
+Nelle mani con **due carte a testa** (con 5, 7 o 8 giocatori è l'ultima mano)
+ognuno mette automaticamente **1 gettone in un piatto a parte**, il puntino.
+Alla chiusura della mano il puntino va a chi ha il **punto più alto** con le due
+carte: due carte dello stesso seme si sommano, due carte di semi diversi valgono
+la più alta. A parità vince chi parla prima nell'ordine della mano (il cartaro).
+
+Il puntino si paga anche se poi si passa, e si può vincere anche dopo aver
+passato. Alla chiusura ognuno annuncia il proprio punto in ordine; chi non
+supera quello già detto risponde «sei buono», così non scopre le carte. Il
+gettone del puntino è compreso nelle fiches giocate e in quelle vinte.
+
 ## Cosa si vede
 
 - Le carte di chi non vince **non si mostrano mai**, neanche a fine partita: si

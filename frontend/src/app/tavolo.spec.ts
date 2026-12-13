@@ -62,6 +62,10 @@ function stato(over: Partial<StatoTavolo> = {}, mano: Partial<ManoTavolo> = {}):
       dichiarazione: 0,
       esitoDichiarazione: '',
       bluffRimasti: 3,
+      puntino: 0,
+      puntiPuntino: 0,
+      vincitorePuntino: '',
+      vociPuntino: [],
     },
     toccaATe: false,
     finita: false,
@@ -157,5 +161,63 @@ describe('Tavolo', () => {
     invia(fixture, inDichiarazione(31));
 
     expect(campo(fixture)?.value).toBe('31');
+  });
+
+  it('a fine mano mostra il puntino e i "sei buono"', () => {
+    const fixture = apriTavolo();
+    invia(
+      fixture,
+      stato(
+        {},
+        {
+          chiusa: true,
+          piatto: 1,
+          vincitori: ['Peppa'],
+          puntino: 2,
+          puntiPuntino: 39,
+          vincitorePuntino: 'Peppa',
+          vociPuntino: [
+            { giocatore: 0, punti: 39, buono: false },
+            { giocatore: 1, punti: 0, buono: true },
+          ],
+        },
+      ),
+    );
+
+    const esito = (fixture.nativeElement as HTMLElement).querySelector('.puntino-esito');
+    expect(esito?.textContent).toContain('Puntino');
+    expect(esito?.textContent).toContain('Vince Peppa con 39 punti');
+    expect(esito?.textContent).toContain('Sei buono');
+  });
+
+  it('nella mano con puntino non ripete la dichiarazione normale', () => {
+    const fixture = apriTavolo();
+    invia(
+      fixture,
+      stato(
+        {},
+        {
+          chiusa: true,
+          piatto: 1,
+          vincitori: ['Peppa'],
+          esitoDichiarazione: 'non-sei-buono',
+          dichiarante: 'Bot 1',
+          dichiarazione: 16,
+          puntiVincenti: 28,
+          puntino: 2,
+          puntiPuntino: 39,
+          vincitorePuntino: 'Peppa',
+          vociPuntino: [
+            { giocatore: 0, punti: 39, buono: false },
+            { giocatore: 1, punti: 0, buono: true },
+          ],
+        },
+      ),
+    );
+
+    const pagina = fixture.nativeElement as HTMLElement;
+    expect(pagina.querySelector('.puntino-esito')).toBeTruthy();
+    expect(pagina.textContent).not.toContain('Ho detto 16');
+    expect(pagina.querySelector('.fumetti')?.textContent).toContain('Ho 39 punti');
   });
 });

@@ -5,6 +5,7 @@ import { Carta, StatoTavolo, chiamataApi, etichettaSeme, etichettaValore } from 
 import { PiattoFiches } from './piatto-fiches';
 import { PilaFiches } from './pila-fiches';
 import { PuntateTavolo } from './puntate-tavolo';
+import { PuntinoTavolo } from './puntino-tavolo';
 import { Suoni } from './suoni';
 import { Vista } from './vista';
 
@@ -12,7 +13,7 @@ import { Vista } from './vista';
   selector: 'app-tavolo',
   templateUrl: './tavolo.html',
   styleUrl: './tavolo.css',
-  imports: [PilaFiches, PiattoFiches, PuntateTavolo],
+  imports: [PilaFiches, PiattoFiches, PuntateTavolo, PuntinoTavolo],
 })
 export class Tavolo implements OnInit, OnDestroy {
   readonly esci = output<void>();

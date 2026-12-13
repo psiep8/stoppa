@@ -249,6 +249,33 @@ class TavoloServiceTest {
 	}
 
 	@Test
+	void ilPuntinoArrivaConLeManiADueCarte() {
+		String creatore = sessione("Tu", true);
+		List<PostoTavolo> posti = new ArrayList<>();
+		posti.add(new PostoTavolo(creatore, "Tu"));
+		for (int i = 1; i <= 4; i++) {
+			posti.add(new PostoTavolo(null, "Bot " + i));
+		}
+		tavolo.crea(CODICE, posti);
+
+		StatoTavolo stato = tavolo.stato(CODICE, creatore);
+		while (stato.mano().numero() < 3) {
+			chiudiMano(creatore);
+			stato = tavolo.prossimaMano(CODICE, creatore);
+		}
+
+		assertEquals(3, stato.mano().numero());
+		assertEquals(2, stato.giocatori().get(stato.tuoIndice()).numeroCarte());
+		assertEquals(5, stato.mano().puntino());
+
+		chiudiMano(creatore);
+		StatoTavolo chiuso = tavolo.stato(CODICE, creatore);
+		assertTrue(chiuso.mano().chiusa());
+		assertFalse(chiuso.mano().vincitorePuntino().isEmpty());
+		assertEquals(5, chiuso.mano().vociPuntino().size());
+	}
+
+	@Test
 	void ilRiepilogoESoloDiChiCreaLaLobby() {
 		String peppa = sessione("Peppa", true);
 		String anna = sessione("Anna", false);

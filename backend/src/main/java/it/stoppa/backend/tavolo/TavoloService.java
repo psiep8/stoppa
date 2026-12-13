@@ -219,6 +219,7 @@ public class TavoloService {
 		}
 		aggiungiEvento(accesso.tavolo,
 				"Mano " + partita.numeroMano() + " · cartaro " + partita.giocatori().get(partita.cartaro()).nome());
+		annunciaPuntino(accesso.tavolo);
 		giocaBot(accesso.tavolo);
 		if (partita.mano().chiusa()) {
 			aggiungiEvento(accesso.tavolo, esitoMano(accesso.tavolo));
@@ -396,11 +397,18 @@ public class TavoloService {
 
 	private String esitoMano(PartitaTavolo tavolo) {
 		Mano mano = tavolo.partita.mano();
+		String esito;
 		if (mano.senzaPuntate()) {
-			return "Mano " + mano.numero() + ": nessuno ha puntato, 1 gettone al cartaro";
+			esito = "Mano " + mano.numero() + ": nessuno ha puntato, 1 gettone al cartaro";
+		} else {
+			String vincitore = tavolo.partita.giocatori().get(mano.vincitori().getFirst()).nome();
+			esito = "Mano " + mano.numero() + ": vince " + vincitore;
 		}
-		String vincitore = tavolo.partita.giocatori().get(mano.vincitori().getFirst()).nome();
-		return "Mano " + mano.numero() + ": vince " + vincitore;
+		if (mano.puntino() > 0 && mano.vincitorePuntino() >= 0) {
+			esito += " · puntino a " + tavolo.partita.giocatori().get(mano.vincitorePuntino()).nome()
+					+ " con " + mano.puntiPuntino();
+		}
+		return esito;
 	}
 
 	private StatoTavolo statoPer(Accesso accesso) {
@@ -428,12 +436,16 @@ public class TavoloService {
 				? Punteggio.calcola(mano.carteVincenti())
 				: 0;
 		String dichiarante = mano.dichiarante() >= 0 ? partita.giocatori().get(mano.dichiarante()).nome() : "";
+		String vincitorePuntino = mano.vincitorePuntino() >= 0
+				? partita.giocatori().get(mano.vincitorePuntino()).nome()
+				: "";
 		ManoTavolo manoTavolo = new ManoTavolo(mano.numero(), partita.maniTotali(),
 				partita.giocatori().get(mano.cartaro()).nome(), partita.piatto(), mano.puntataMassima(), mano.chiusa(),
 				mano.senzaPuntate(),
 				mano.vincitori().stream().map(i -> partita.giocatori().get(i).nome()).toList(),
 				carte(mano.carteVincenti()), dichiarante, puntiVincenti, mano.inDichiarazione(), mano.dichiarazione(),
-				mano.esitoDichiarazione(), mano.bluffRimasti());
+				mano.esitoDichiarazione(), mano.bluffRimasti(), mano.puntino(), mano.puntiPuntino(), vincitorePuntino,
+				mano.vociPuntino());
 
 		boolean toccaATe = !partita.finita() && !mano.chiusa() && !mano.inDichiarazione()
 				&& mano.giocatoreDiTurno() == indice;
@@ -476,6 +488,13 @@ public class TavoloService {
 
 	private static List<CartaTavolo> carte(List<it.stoppa.backend.game.Carta> carte) {
 		return carte.stream().map(CartaTavolo::da).toList();
+	}
+
+	private void annunciaPuntino(PartitaTavolo tavolo) {
+		Mano mano = tavolo.partita.mano();
+		if (mano.puntino() > 0) {
+			aggiungiEvento(tavolo, "Puntino · " + mano.puntino() + " gettoni in palio");
+		}
 	}
 
 	private void aggiungiEvento(PartitaTavolo tavolo, String testo) {

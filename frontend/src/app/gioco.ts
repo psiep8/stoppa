@@ -20,6 +20,13 @@ export type GiocatoreTavolo = {
   fichesInVista: boolean;
 };
 
+/** Una voce del puntino: i punti detti, o "sei buono" per chi non supera. */
+export type VocePuntino = {
+  giocatore: number;
+  punti: number;
+  buono: boolean;
+};
+
 export type ManoTavolo = {
   numero: number;
   maniTotali: number;
@@ -41,6 +48,14 @@ export type ManoTavolo = {
   esitoDichiarazione: string;
   /** Bluff ancora concessi a chi apre: a zero si puo' dire solo la verita'. */
   bluffRimasti: number;
+  /**
+   * Il puntino delle mani a due carte: gettoni nel piatto a parte, zero se
+   * non c'e'. A mano chiusa arrivano anche il vincitore e le voci automatiche.
+   */
+  puntino: number;
+  puntiPuntino: number;
+  vincitorePuntino: string;
+  vociPuntino: VocePuntino[];
 };
 
 /** Una riga della classifica di fine partita. */

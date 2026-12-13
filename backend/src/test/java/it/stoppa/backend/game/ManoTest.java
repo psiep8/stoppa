@@ -299,4 +299,81 @@ class ManoTest {
 		assertFalse(a.cambio());
 	}
 
+	@Test
+	void ilPuntinoSiPagaNelleManiADueCarte() {
+		Mano mano = new Mano(1, 0, giocatori, List.of(
+				List.of(new Carta(Seme.DENARI, Valore.SETTE), new Carta(Seme.DENARI, Valore.SEI)),
+				List.of(new Carta(Seme.COPPE, Valore.SETTE), new Carta(Seme.SPADE, Valore.DUE)),
+				List.of(new Carta(Seme.SPADE, Valore.ASSO), new Carta(Seme.BASTONI, Valore.RE)),
+				List.of(new Carta(Seme.COPPE, Valore.TRE), new Carta(Seme.BASTONI, Valore.QUATTRO))));
+
+		assertEquals(4, mano.puntino());
+		assertEquals(9, a.fiches());
+		assertEquals(9, b.fiches());
+		assertEquals(9, c.fiches());
+		assertEquals(9, d.fiches());
+
+		for (int i = 0; i < 4; i++) {
+			mano.passa();
+		}
+
+		assertTrue(mano.chiusa());
+		assertEquals(0, mano.vincitorePuntino());
+		assertEquals(39, mano.puntiPuntino());
+		assertEquals(13, a.fiches());
+		assertEquals(9, b.fiches());
+	}
+
+	@Test
+	void ilPuntinoParlaInOrdineESoloChiSuperaDiceIlPunto() {
+		Mano mano = new Mano(1, 0, giocatori, List.of(
+				List.of(new Carta(Seme.COPPE, Valore.DUE), new Carta(Seme.DENARI, Valore.TRE)),
+				List.of(new Carta(Seme.COPPE, Valore.SETTE), new Carta(Seme.SPADE, Valore.DUE)),
+				List.of(new Carta(Seme.DENARI, Valore.SEI), new Carta(Seme.DENARI, Valore.CINQUE)),
+				List.of(new Carta(Seme.SPADE, Valore.QUATTRO), new Carta(Seme.BASTONI, Valore.RE))));
+
+		for (int i = 0; i < 4; i++) {
+			mano.passa();
+		}
+
+		assertEquals(
+				List.of(new VocePuntino(0, 13, false), new VocePuntino(1, 21, false),
+						new VocePuntino(2, 33, false), new VocePuntino(3, 0, true)),
+				mano.vociPuntino());
+		assertEquals(2, mano.vincitorePuntino());
+		assertEquals(33, mano.puntiPuntino());
+		assertEquals(13, c.fiches());
+	}
+
+	@Test
+	void aParitaDiPuntinoVinceChiParlaPrima() {
+		Mano mano = new Mano(1, 0, giocatori, List.of(
+				List.of(new Carta(Seme.DENARI, Valore.SETTE), new Carta(Seme.COPPE, Valore.DUE)),
+				List.of(new Carta(Seme.COPPE, Valore.SETTE), new Carta(Seme.SPADE, Valore.DUE)),
+				List.of(new Carta(Seme.SPADE, Valore.CINQUE), new Carta(Seme.BASTONI, Valore.TRE)),
+				List.of(new Carta(Seme.BASTONI, Valore.QUATTRO), new Carta(Seme.DENARI, Valore.TRE))));
+
+		for (int i = 0; i < 4; i++) {
+			mano.passa();
+		}
+
+		assertEquals(0, mano.vincitorePuntino());
+		assertEquals(21, mano.puntiPuntino());
+		assertEquals(13, a.fiches());
+		assertEquals(9, b.fiches());
+	}
+
+	@Test
+	void senzaDueCarteATestaNonCEIlPuntino() {
+		Mano mano = mano();
+
+		assertEquals(0, mano.puntino());
+		for (int i = 0; i < 4; i++) {
+			mano.passa();
+		}
+
+		assertEquals(-1, mano.vincitorePuntino());
+		assertEquals(List.of(), mano.vociPuntino());
+	}
+
 }
