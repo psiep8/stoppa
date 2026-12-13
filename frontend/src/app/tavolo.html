@@ -43,6 +43,11 @@
             <button type="button" class="cta" (click)="scaricaVerbale()" [disabled]="attesa()">
               Esporta Riepilogo Stoppata
             </button>
+            @if (s.creatore) {
+              <button type="button" class="ghost" (click)="nuovaPartita()" [disabled]="attesa()">
+                Nuova partita
+              </button>
+            }
             <button type="button" class="ghost" (click)="esci.emit()">Torna alla lobby</button>
           </div>
         </div>
@@ -117,9 +122,11 @@
               </div>
             }
             @if (!s.finita) {
-              <button type="button" class="cta" (click)="prossimaMano()" [disabled]="attesa()">
-                {{ ultimaMano() ? 'Fine partita' : 'Prossima mano' }}
-              </button>
+              @if (s.puoiProssimaMano) {
+                <button type="button" class="cta" (click)="prossimaMano()" [disabled]="attesa()">
+                  {{ ultimaMano() ? 'Fine partita' : 'Prossima mano' }}
+                </button>
+              }
             } @else {
               <button type="button" class="cta" (click)="scaricaVerbale()" [disabled]="attesa()">
                 Esporta Riepilogo Stoppata
@@ -340,7 +347,7 @@
                   }
                 </div>
               }
-              @if (!s.finita) {
+              @if (!s.finita && s.puoiProssimaMano) {
                 <button type="button" class="cta" (click)="prossimaMano()" [disabled]="attesa()">
                   {{ ultimaMano() ? 'Fine partita' : 'Prossima mano' }}
                 </button>
@@ -527,7 +534,6 @@
           {{ io()?.fichesInVista ? 'Copri' : 'Mostra' }}
         </button>
         <button type="button" class="ghost" (click)="esci.emit()">Lobby</button>
-        <button type="button" class="ghost" (click)="nuovaPartita()" [disabled]="attesa()">Nuova partita</button>
       </div>
     </footer>
     }

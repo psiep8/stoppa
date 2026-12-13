@@ -1,0 +1,161 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AvvisoCanale, CanaleStanza } from './canale-stanza';
+import { Carta, GiocatoreTavolo, ManoTavolo, StatoTavolo } from './gioco';
+import { Tavolo } from './tavolo';
+
+/** Il canale senza WebSocket: il test decide quando arriva un avviso. */
+class CanaleFinto {
+  private lettori = new Set<(avviso: AvvisoCanale) => void>();
+
+  ascolta(lettore: (avviso: AvvisoCanale) => void): () => void {
+    this.lettori.add(lettore);
+    return () => this.lettori.delete(lettore);
+  }
+
+  avvisa(avviso: AvvisoCanale): void {
+    this.lettori.forEach((lettore) => lettore(avviso));
+  }
+
+  apri(): void {}
+
+  invia(): boolean {
+    return false;
+  }
+}
+
+const SETTE_DENARI: Carta = { seme: 'denari', valore: '7', file: 'denari-07', punti: 21 };
+
+function giocatore(indice: number, nome: string): GiocatoreTavolo {
+  return {
+    indice,
+    nome,
+    fiches: 9,
+    debito: 0,
+    puntata: 0,
+    inGioco: true,
+    diTurno: false,
+    bot: indice > 0,
+    numeroCarte: 1,
+    carte: indice === 0 ? [SETTE_DENARI] : [],
+    fichesInVista: true,
+  };
+}
+
+function stato(over: Partial<StatoTavolo> = {}, mano: Partial<ManoTavolo> = {}): StatoTavolo {
+  const base: StatoTavolo = {
+    tuoIndice: 0,
+    nomeTuo: 'Peppa',
+    giocatori: [giocatore(0, 'Peppa'), giocatore(1, 'Bot 1')],
+    mano: {
+      numero: 1,
+      maniTotali: 4,
+      cartaro: 'Peppa',
+      piatto: 2,
+      puntataMassima: 1,
+      chiusa: false,
+      senzaPuntate: false,
+      vincitori: [],
+      carteVincenti: [],
+      dichiarante: 'Peppa',
+      puntiVincenti: 0,
+      inDichiarazione: false,
+      dichiarazione: 0,
+      esitoDichiarazione: '',
+      bluffRimasti: 3,
+    },
+    toccaATe: false,
+    finita: false,
+    eventi: [],
+    puntataMinima: 1,
+    puntataMassima: 10,
+    puoiDichiarare: false,
+    puoiRispondere: false,
+    puoiContestare: false,
+    tuoiPunti: 31,
+    classifica: [],
+    creatore: false,
+    puoiProssimaMano: false,
+  };
+  return { ...base, ...over, mano: { ...base.mano, ...mano } };
+}
+
+/** Lo stato in cui tocca a te aprire la dichiarazione con il tuo punto. */
+function inDichiarazione(punti: number): StatoTavolo {
+  return stato({ puoiDichiarare: true, tuoiPunti: punti }, { inDichiarazione: true, dichiarazione: 0 });
+}
+
+describe('Tavolo', () => {
+  let canale: CanaleFinto;
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    canale = new CanaleFinto();
+    TestBed.configureTestingModule({ providers: [{ provide: CanaleStanza, useValue: canale }] });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function apriTavolo(): ComponentFixture<Tavolo> {
+    const fixture = TestBed.createComponent(Tavolo);
+    fixture.componentRef.setInput('codice', 'ABCD');
+    fixture.componentRef.setInput('sessione', 'sessione-1');
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function invia(fixture: ComponentFixture<Tavolo>, nuovo: StatoTavolo): void {
+    canale.avvisa({ tipo: 'stato', stato: nuovo });
+    fixture.detectChanges();
+  }
+
+  function campo(fixture: ComponentFixture<Tavolo>): HTMLInputElement | null {
+    return (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input.dichiarazione-numero',
+    );
+  }
+
+  function scrivi(fixture: ComponentFixture<Tavolo>, valore: string): void {
+    const input = campo(fixture);
+    if (!input) {
+      throw new Error('campo della dichiarazione assente');
+    }
+    input.value = valore;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  it('la dichiarazione parte dal punto reale della mano', () => {
+    const fixture = apriTavolo();
+    invia(fixture, stato({}, { inDichiarazione: false }));
+    invia(fixture, inDichiarazione(31));
+
+    expect(campo(fixture)?.value).toBe('31');
+  });
+
+  it('non sovrascrive il valore che stai scrivendo', () => {
+    const fixture = apriTavolo();
+    invia(fixture, stato({}, { inDichiarazione: false }));
+    invia(fixture, inDichiarazione(31));
+    scrivi(fixture, '25');
+
+    invia(fixture, inDichiarazione(31));
+
+    expect(campo(fixture)?.value).toBe('25');
+  });
+
+  it('riparte dal punto reale quando la dichiarazione si riapre', () => {
+    const fixture = apriTavolo();
+    invia(fixture, stato({}, { inDichiarazione: false }));
+    invia(fixture, inDichiarazione(31));
+    scrivi(fixture, '25');
+
+    // ho dichiarato 25: la fase si chiude e si riapre dopo un bluff accettato
+    invia(fixture, stato({ puoiDichiarare: false }, { inDichiarazione: true, dichiarazione: 25 }));
+    invia(fixture, inDichiarazione(31));
+
+    expect(campo(fixture)?.value).toBe('31');
+  });
+});

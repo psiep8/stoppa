@@ -72,6 +72,10 @@ export type StatoTavolo = {
   tuoiPunti: number;
   /** Classifica ordinata, popolata solo a partita finita. */
   classifica: ClassificaTavolo[];
+  /** Vero per chi ha creato la stanza. */
+  creatore: boolean;
+  /** La mano la manda avanti il cartaro o chi crea la lobby. */
+  puoiProssimaMano: boolean;
 };
 
 export type PostoLobby = { indice: number; nome: string; bot: boolean };

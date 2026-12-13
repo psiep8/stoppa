@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
 import { CanaleStanza } from './canale-stanza';
 import { IngressoLobby, PostoLobby, StanzaLobby, StatoTavolo, inviaApi } from './gioco';
 
@@ -612,6 +612,30 @@ export class Lobby implements OnInit, OnDestroy {
     return codice ? `${location.origin}${location.pathname}?stanza=${codice}` : '';
   });
 
+  /** Se la stanza era gia' avviata all'ingresso: una lobby riaperta resta in lobby. */
+  private avviataAllIngresso?: boolean;
+
+  /** Vero quando si e' gia' passati al tavolo, per non farlo due volte. */
+  private passato = false;
+
+  constructor() {
+    // La partita parte mentre si e' in lobby: si va al tavolo senza premere altro.
+    effect(() => {
+      const stanza = this.stanza();
+      if (!stanza) {
+        return;
+      }
+      if (this.avviataAllIngresso === undefined) {
+        this.avviataAllIngresso = stanza.avviata;
+      }
+      if (!stanza.avviata || this.avviataAllIngresso || this.passato) {
+        return;
+      }
+      this.passato = true;
+      this.inizia.emit({ codice: stanza.codice, sessione: this.sessione() });
+    });
+  }
+
   ngOnInit(): void {
     // la sessione persa la gestisce App: qui si mostra solo il resto
     this.stacca = this.canale.ascolta((avviso) => {
@@ -710,7 +734,10 @@ export class Lobby implements OnInit, OnDestroy {
     this.attesa.set(true);
     this.errore.set(null);
     inviaApi<StatoTavolo>(`/api/lobby/${codice}/avvia`, 'POST', undefined, this.sessione())
-      .then(() => this.inizia.emit({ codice, sessione: this.sessione() }))
+      .then(() => {
+        this.passato = true;
+        this.inizia.emit({ codice, sessione: this.sessione() });
+      })
       .catch((eccezione) => this.errore.set(messaggio(eccezione)))
       .finally(() => this.attesa.set(false));
   }
@@ -718,6 +745,7 @@ export class Lobby implements OnInit, OnDestroy {
   protected tornaAlTavolo(): void {
     const codice = this.stanza()?.codice;
     if (codice) {
+      this.passato = true;
       this.inizia.emit({ codice, sessione: this.sessione() });
     }
   }

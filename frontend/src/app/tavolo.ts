@@ -38,7 +38,7 @@ export class Tavolo implements OnInit, OnDestroy {
   protected readonly puntata = signal(1);
 
   /** Punti da dichiarare: si scelgono con i bottoni o si scrivono. */
-  protected readonly dichiarazione = signal(20);
+  protected readonly dichiarazione = signal(1);
 
   /** La vista POV: il tavolo davanti e le carte in mano, anche da PC. */
   protected readonly pov = this.vista.pov;
@@ -296,10 +296,16 @@ export class Tavolo implements OnInit, OnDestroy {
 
   private applica(nuovo: StatoTavolo): void {
     this.riproduciSuoni(this.precedente, nuovo);
+    const prima = this.precedente;
     this.precedente = nuovo;
     this.stato.set(nuovo);
     if (this.puntata() < nuovo.puntataMinima || this.puntata() > nuovo.puntataMassima) {
       this.puntata.set(nuovo.puntataMinima);
+    }
+    // Si parte dal punto reale appena tocca a te; un valore gia' in scrittura
+    // non si tocca se lo stato arriva di nuovo.
+    if (nuovo.puoiDichiarare && !prima?.puoiDichiarare) {
+      this.dichiarazione.set(nuovo.tuoiPunti);
     }
   }
 

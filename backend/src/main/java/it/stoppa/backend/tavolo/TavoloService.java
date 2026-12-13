@@ -201,6 +201,9 @@ public class TavoloService {
 	public synchronized StatoTavolo prossimaMano(String codice, String sessioneId) {
 		Accesso accesso = accedi(codice, sessioneId);
 		Partita partita = accesso.tavolo.partita;
+		if (!accesso.sessione().creatore() && partita.cartaro() != accesso.indice()) {
+			throw new IllegalStateException("la prossima mano la chiama il cartaro o chi crea la lobby");
+		}
 		if (partita.finita()) {
 			return statoPer(accesso);
 		}
@@ -227,6 +230,9 @@ public class TavoloService {
 		Accesso accesso = accedi(codice, sessioneId);
 		if (!accesso.sessione().creatore()) {
 			throw new IllegalStateException("solo chi crea la lobby puo' ricominciare");
+		}
+		if (!accesso.tavolo.partita.finita()) {
+			throw new IllegalStateException("la partita non e' finita: non si puo' ricominciare");
 		}
 		PartitaTavolo tavolo = accesso.tavolo;
 		tavolo.partita = tavolo.nuovaPartita();
@@ -442,10 +448,14 @@ public class TavoloService {
 		// "undici", quindi la minima resta dieci e si puo' solo vedere o passare.
 		int puntataMinima = Math.min(mano.puntataMassima() + 1, Mano.TETTO_PUNTATA);
 
+		// La mano chiusa la manda avanti il cartaro; chi crea la lobby puo' sempre.
+		boolean creatore = accesso.sessione().creatore();
+		boolean puoiProssimaMano = creatore || partita.cartaro() == indice;
+
 		return new StatoTavolo(indice, tavolo.posti.get(indice).nome(), giocatori, manoTavolo, toccaATe,
 				partita.finita(), List.copyOf(tavolo.eventi), puntataMinima, Mano.TETTO_PUNTATA,
 				puoiDichiarare, puoiRispondere, puoiContestare, Punteggio.calcola(mano.carteDi(indice)),
-				classifica(partita));
+				classifica(partita), creatore, puoiProssimaMano);
 	}
 
 	/** Classifica di fine partita, nell'ordine ufficiale del motore. */

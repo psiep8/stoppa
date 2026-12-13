@@ -30,6 +30,8 @@ schermata finale con classifica.
 > **Aggiornamento (commit `66e60a1`)**: G1, G2, G3 e G5 sono risolti. Il resto del
 > report descrive il comportamento al momento del giro ed è lasciato com'era; ogni
 > voce corretta ha in coda la nota con il fix.
+>
+> **Aggiornamento successivo**: risolti anche G4, G6, G7, G8 e G9.
 
 ![La POV: carte e comandi non convivono](qa-pov-scambio.png)
 
@@ -136,7 +138,7 @@ non supera la massima (non si rilancia, si vede): a quota 10 l'azione proposta �
 “Vedo”. Verificato dal vivo con Peppa a 10 e i bot a 10: a Marta compaiono `Punta 10`
 disabilitato, `Vedo 10` attivo, `−`/`+` disabilitati, nessun 11 e nessun 409.
 
-### G4 — “Nuova partita” azzera una mano aperta, senza conferma (alta)
+### G4 — “Nuova partita” azzera una mano aperta, senza conferma (alta) — risolto
 
 Riprodotto nella mano 1: dopo “Passi” e le puntate dei bot lo stato aveva 4 eventi
 (`Bot 3 punta 3`, `Bot 2 passa`, `Bot 1 passa`, `Passi`) e `chiusa = false`. Un clic su
@@ -147,6 +149,14 @@ subito, senza chiedere.
 Il controllo del creatore è solo lato server; l'interfaccia mostra il pulsante a tutti.
 Non c'è `window.confirm`, non c'è undo. Chi crea la stanza può cancellare la partita in
 corso per sbaglio; chi non la crea riceve un 409.
+
+**Come è stato corretto.** `TavoloService.nuovaPartita` rifiuta la richiesta se la
+partita non è finita (`la partita non e' finita: non si puo' ricominciare`); il
+controllo del creatore resta per primo. Il pulsante è uscito dal registro e ora sta
+nella schermata finale, visibile solo a chi crea la stanza. La schermata finale copre
+il tavolo, quindi il vecchio pulsante nel registro non era raggiungibile a partita
+finita. Non c'è ancora un dialogo di conferma, ma ora il pulsante non può cancellare
+una mano aperta.
 
 ### G5 — La partita finisce senza classifica né “Partita finita” (alta) — risolto
 
@@ -170,7 +180,7 @@ Verificato su desktop 1280×720 e su mobile 390×844 con una partita a 5 giocato
 
 ![Fine partita su mobile](qa-fine-mobile-390.png)
 
-### G6 — Il non-creatore resta in lobby quando parte la partita (alta)
+### G6 — Il non-creatore resta in lobby quando parte la partita (alta) — risolto
 
 All'avvio di Peppa, la scheda di Marta è rimasta sulla lobby con
 “Partita iniziata: si torna al tavolo” e il pulsante “Torna al tavolo”; non è passata
@@ -178,7 +188,12 @@ automaticamente al tavolo. Su mobile bisogna trovare e premere quel pulsante, ch
 fondo alla pagina. Il tavolo è già pronto e la partita è iniziata: l'attesa manuale è
 un attrito inutile e sembra che l'ingresso non abbia funzionato.
 
-### G7 — “Prossima mano” la può premere chiunque (media)
+**Come è stato corretto.** Un `effect` nella lobby guarda `avviata`: quando passa da
+falso a vero, la lobby manda subito `inizia` e l'app apre il tavolo. Una lobby riaperta
+a partita già iniziata resta invece in lobby, così “Torna alla lobby” dal tavolo
+continua a funzionare e resta il pulsante “Torna al tavolo”.
+
+### G7 — “Prossima mano” la può premere chiunque (media) — risolto
 
 Dopo la mano 1, con Peppa cartaro, è stata **Marta** a premere “Prossima mano” dalla POV
 mobile; la mano 2 è partita regolarmente. Il server accetta la richiesta da qualsiasi
@@ -186,7 +201,12 @@ sessione della stanza (già verificato via REST) e l'interfaccia mostra il pulsa
 tutti. Non corrompe lo stato, ma il comando del tavolo è ambiguo e due giocatori possono
 premere insieme: il secondo riceve `409 la mano X è ancora aperta`.
 
-### G8 — “Nuova partita” è visibile anche a chi non è creatore (media)
+**Come è stato corretto.** `TavoloService.prossimaMano` accetta solo il cartaro della
+mano chiusa o chi crea la lobby (`la prossima mano la chiama il cartaro o chi crea la
+lobby`). Lo stato espone `puoiProssimaMano`, calcolato dal server, e il client mostra il
+pulsante solo quando vale vero, sia nella POV sia nella vista Tavolo.
+
+### G8 — “Nuova partita” è visibile anche a chi non è creatore (media) — risolto
 
 Nella vista “Tavolo” di Marta (non creatrice) il pulsante “Nuova partita” è presente.
 Il clic produce `409 solo chi crea la lobby puo' ricominciare`, mostrato in un messaggio
@@ -194,7 +214,11 @@ di errore. Il pulsante dovrebbe essere nascosto o disabilitato per i non-creator
 Nota di copy: `puo'` usa l'apostrofo ASCII, mentre il resto dell'interfaccia usa
 l'apostrofo tipografico.
 
-### G9 — La dichiarazione parte da 20, non dal proprio punto (media)
+**Come è stato corretto.** Il pulsante è uscito dal registro e ora sta nella schermata
+finale, dentro `@if (s.creatore)`: chi non crea la stanza non lo vede più. Resta la nota
+di copy: il messaggio del server usa ancora l'apostrofo ASCII in `puo'`.
+
+### G9 — La dichiarazione parte da 20, non dal proprio punto (media) — risolto
 
 Nella POV di Peppa la schermata di dichiarazione mostrava:
 
@@ -207,6 +231,12 @@ Il valore iniziale è fisso a 20 (`dichiarazione = signal(20)`), anche quando il
 31. Chi non controlla il campo e preme “Dichiara” dichiara 20, cioè un bluff, e rischia
 di perdere la mano. Il default dovrebbe essere il punto reale (o l'ultima dichiarazione),
 non un numero arbitrario. Il campo numerico è piccolo e il valore “20” non è evidenziato.
+
+**Come è stato corretto.** In `Tavolo.applica` il valore si imposta su `tuoiPunti`
+quando si apre una dichiarazione nuova per te: primo stato, passaggio dalle puntate alla
+dichiarazione, nuova mano o riapertura dopo un bluff accettato. Se la dichiarazione
+resta aperta su di te, il valore che hai scelto non viene sovrascritto. Il test
+`tavolo.spec.ts` controlla che il campo mostri 31 quando il punto è 31.
 
 ### G10 — A mano chiusa la POV lascia la barra dei comandi (media)
 

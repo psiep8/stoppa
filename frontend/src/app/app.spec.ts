@@ -65,6 +65,20 @@ function pulisciStorage(): void {
   localStorage.clear();
 }
 
+function stanzaLobby(avviata: boolean): StanzaLobby {
+  return {
+    codice: 'ABCD',
+    posti: [{ indice: 0, nome: 'Tu', bot: false }],
+    postiTotali: 8,
+    minimoGiocatori: 4,
+    avviata,
+    chiusa: false,
+    conPin: false,
+    creatore: false,
+    tuoIndice: 0,
+  };
+}
+
 describe('App', () => {
   // ogni test parte da un browser senza stato: niente partita e niente nome salvati
   beforeEach(pulisciStorage);
@@ -94,6 +108,29 @@ describe('App', () => {
 
     expect(pagina.querySelector('section.scena')).toBeTruthy();
     expect(pagina.querySelector('section.home')).toBeNull();
+  });
+
+  it('quando la partita parte la lobby passa al tavolo da sola', async () => {
+    const { fixture, pagina, canale } = apri('lobby');
+    canale.stanza.set(stanzaLobby(false));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    canale.stanza.set(stanzaLobby(true));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(pagina.querySelector('section.lobby')).toBeNull();
+    expect(pagina.querySelector('section.scena')).toBeTruthy();
+  });
+
+  it('una lobby riaperta a partita iniziata resta in lobby', () => {
+    const { fixture, pagina, canale } = apri('lobby');
+    canale.stanza.set(stanzaLobby(true));
+    fixture.detectChanges();
+
+    expect(pagina.querySelector('section.lobby')).toBeTruthy();
+    expect(pagina.querySelector('section.scena')).toBeNull();
   });
 
   it('con motivo ricomincia torna alla home e cancella la partita salvata', () => {

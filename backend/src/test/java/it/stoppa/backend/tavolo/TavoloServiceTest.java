@@ -176,35 +176,7 @@ class TavoloServiceTest {
 		String creatore = sessione("Tu", true);
 		tavolo.crea(CODICE, conBot(creatore));
 
-		StatoTavolo stato = tavolo.stato(CODICE, creatore);
-		int guardia = 0;
-		while (!stato.finita() && guardia++ < 400) {
-			if (stato.mano().chiusa()) {
-				stato = tavolo.prossimaMano(CODICE, creatore);
-				continue;
-			}
-			if (stato.mano().inDichiarazione()) {
-				int punti = Punteggio.calcola(stato.giocatori().get(stato.tuoIndice()).carte().stream()
-						.map(carta -> new Carta(Seme.valueOf(carta.seme()), Valore.valueOf(carta.valore())))
-						.toList());
-				if (stato.puoiRispondere()) {
-					// lo stato dice di poter contestare solo se il punto in mano basta
-					assertEquals(punti >= stato.mano().dichiarazione(), stato.puoiContestare(),
-							"punti " + punti + " contro i " + stato.mano().dichiarazione() + " dichiarati");
-				}
-				if (stato.puoiDichiarare()) {
-					// dire il vero: dopo tre bluff il server accetta solo la verita'
-					stato = tavolo.dichiara(CODICE, creatore, punti);
-				} else if (stato.puoiRispondere()) {
-					stato = stato.puoiContestare() ? tavolo.contesta(CODICE, creatore)
-							: tavolo.accetta(CODICE, creatore);
-				}
-				continue;
-			}
-			assertTrue(stato.toccaATe(), "dopo ogni mossa deve toccare al giocatore umano");
-			stato = stato.mano().puntataMassima() == 0 ? tavolo.passa(CODICE, creatore)
-					: tavolo.vedo(CODICE, creatore);
-		}
+		StatoTavolo stato = giocaFinoAllaFine(creatore);
 
 		assertTrue(stato.finita(), "la partita non si e' conclusa");
 		String verbale = tavolo.verbale(CODICE, creatore);
@@ -217,7 +189,7 @@ class TavoloServiceTest {
 	void unaNuovaPartitaAzzeraIlTavolo() {
 		String creatore = sessione("Tu", true);
 		tavolo.crea(CODICE, conBot(creatore));
-		tavolo.passa(CODICE, creatore);
+		giocaFinoAllaFine(creatore);
 
 		StatoTavolo nuova = tavolo.nuovaPartita(CODICE, creatore);
 
@@ -225,6 +197,55 @@ class TavoloServiceTest {
 		assertEquals(4, nuova.mano().piatto());
 		assertTrue(nuova.giocatori().stream().allMatch(giocatore -> giocatore.fiches() == 9));
 		assertFalse(nuova.finita());
+	}
+
+	@Test
+	void nuovaPartitaNonAzzeraUnaManoAperta() {
+		String creatore = sessione("Tu", true);
+		tavolo.crea(CODICE, conBot(creatore));
+		StatoTavolo prima = tavolo.stato(CODICE, creatore);
+
+		IllegalStateException errore = assertThrows(IllegalStateException.class,
+				() -> tavolo.nuovaPartita(CODICE, creatore));
+
+		assertTrue(errore.getMessage().contains("non e' finita"), errore.getMessage());
+		StatoTavolo dopo = tavolo.stato(CODICE, creatore);
+		assertFalse(dopo.mano().chiusa());
+		assertEquals(prima.eventi(), dopo.eventi(), "la mano aperta non si tocca");
+	}
+
+	@Test
+	void nuovaPartitaNonSiPrendeDaChiNonCreaLaLobby() {
+		String peppa = sessione("Peppa", true);
+		String anna = sessione("Anna", false);
+		tavolo.crea(CODICE, conBot(peppa, anna));
+
+		IllegalStateException errore = assertThrows(IllegalStateException.class,
+				() -> tavolo.nuovaPartita(CODICE, anna));
+
+		assertTrue(errore.getMessage().contains("crea la lobby"), errore.getMessage());
+	}
+
+	@Test
+	void laProssimaManoLaChiamaSoloIlCartaroOIlCreatore() {
+		String peppa = sessione("Peppa", true);
+		String anna = sessione("Anna", false);
+		tavolo.crea(CODICE, conBot(peppa, anna));
+
+		chiudiMano(peppa, anna);
+		assertTrue(tavolo.stato(CODICE, peppa).mano().chiusa());
+		assertTrue(tavolo.stato(CODICE, peppa).puoiProssimaMano(), "la chiama chi crea la lobby");
+		assertFalse(tavolo.stato(CODICE, anna).puoiProssimaMano(), "Anna non e' cartaro ne' creatrice");
+		IllegalStateException errore = assertThrows(IllegalStateException.class,
+				() -> tavolo.prossimaMano(CODICE, anna));
+		assertTrue(errore.getMessage().contains("cartaro"), errore.getMessage());
+
+		assertEquals(2, tavolo.prossimaMano(CODICE, peppa).mano().numero());
+
+		// nella mano 2 il cartaro e' Anna: adesso puo' chiamare lei
+		chiudiMano(peppa, anna);
+		assertTrue(tavolo.stato(CODICE, anna).puoiProssimaMano());
+		assertEquals(3, tavolo.prossimaMano(CODICE, anna).mano().numero());
 	}
 
 	@Test
@@ -236,6 +257,59 @@ class TavoloServiceTest {
 		assertThrows(IllegalStateException.class, () -> tavolo.riepilogo(CODICE, anna));
 		assertEquals(4, tavolo.riepilogo(CODICE, peppa).piatto());
 		assertEquals(9, tavolo.riepilogo(CODICE, peppa).giocatori().getFirst().fiches());
+	}
+
+	/** Gioca la partita con un solo umano: i bot fanno il resto. */
+	private StatoTavolo giocaFinoAllaFine(String sessione) {
+		StatoTavolo stato = tavolo.stato(CODICE, sessione);
+		int guardia = 0;
+		while (!stato.finita() && guardia++ < 400) {
+			stato = stato.mano().chiusa() ? tavolo.prossimaMano(CODICE, sessione) : giocaUnaMossa(sessione);
+		}
+		return stato;
+	}
+
+	/** Chiude la mano in corso muovendo solo gli umani passati. */
+	private void chiudiMano(String... sessioni) {
+		int guardia = 0;
+		while (!tavolo.stato(CODICE, sessioni[0]).mano().chiusa() && guardia++ < 400) {
+			giocaUnaMossa(sessioni);
+		}
+		assertTrue(tavolo.stato(CODICE, sessioni[0]).mano().chiusa(), "la mano non si e' chiusa");
+	}
+
+	/** La prima mossa possibile di un umano, con il controllo del punto da contestare. */
+	private StatoTavolo giocaUnaMossa(String... sessioni) {
+		for (String sessione : sessioni) {
+			StatoTavolo stato = tavolo.stato(CODICE, sessione);
+			if (stato.mano().inDichiarazione()) {
+				int punti = puntoInMano(stato);
+				if (stato.puoiRispondere()) {
+					// lo stato dice di poter contestare solo se il punto in mano basta
+					assertEquals(punti >= stato.mano().dichiarazione(), stato.puoiContestare(),
+							"punti " + punti + " contro i " + stato.mano().dichiarazione() + " dichiarati");
+				}
+				if (stato.puoiDichiarare()) {
+					// dire il vero: dopo tre bluff il server accetta solo la verita'
+					return tavolo.dichiara(CODICE, sessione, punti);
+				}
+				if (stato.puoiRispondere()) {
+					return stato.puoiContestare() ? tavolo.contesta(CODICE, sessione)
+							: tavolo.accetta(CODICE, sessione);
+				}
+			} else if (stato.toccaATe()) {
+				return stato.mano().puntataMassima() == 0 ? tavolo.passa(CODICE, sessione)
+						: tavolo.vedo(CODICE, sessione);
+			}
+		}
+		throw new IllegalStateException("nessun umano puo' muovere");
+	}
+
+	/** Il punto della mano del giocatore che guarda lo stato. */
+	private static int puntoInMano(StatoTavolo stato) {
+		return Punteggio.calcola(stato.giocatori().get(stato.tuoIndice()).carte().stream()
+				.map(carta -> new Carta(Seme.valueOf(carta.seme()), Valore.valueOf(carta.valore())))
+				.toList());
 	}
 
 }
