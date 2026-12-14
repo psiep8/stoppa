@@ -56,8 +56,8 @@ class LobbyWebSocketHandlerTest {
 			assertTrue(errore.contains("non e' il tuo turno"), errore);
 
 			uno.invia("{\"tipo\":\"passa\"}");
-			String dopoUno = uno.prossimo("\"Passi\"");
-			String dopoDue = due.prossimo("\"Passi\"");
+			String dopoUno = uno.prossimo("Peppa passa");
+			String dopoDue = due.prossimo("Peppa passa");
 			assertTrue(dopoUno.contains("\"eventi\""), dopoUno);
 			assertTrue(dopoDue.contains("\"eventi\""), dopoDue);
 			assertEquals(1, conta(dopoDue, "\"carte\":[{"), "Anna vede solo la sua mano: " + dopoDue);
@@ -85,8 +85,8 @@ class LobbyWebSocketHandlerTest {
 			HttpResponse<String> risposta = post("/api/tavolo/" + codice + "/passa", peppa.sessione());
 
 			assertEquals(200, risposta.statusCode(), risposta.body());
-			assertTrue(uno.prossimo("Passi").contains("\"eventi\""));
-			assertTrue(due.prossimo("Passi").contains("\"eventi\""));
+			assertTrue(uno.prossimo("Peppa passa").contains("\"eventi\""));
+			assertTrue(due.prossimo("Peppa passa").contains("\"eventi\""));
 		} finally {
 			uno.close();
 			due.close();

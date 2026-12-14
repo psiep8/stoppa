@@ -50,6 +50,12 @@ public class LobbyController {
 		return lobby.aggiungiBot(codice, sessione);
 	}
 
+	@PostMapping("/{codice}/posti")
+	public StanzaLobby posti(@PathVariable String codice, @RequestBody PostiRichiesta richiesta,
+			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione) {
+		return lobby.impostaPosti(codice, richiesta.posti(), sessione);
+	}
+
 	@DeleteMapping("/{codice}/posti/{indice}")
 	public StanzaLobby togliPosto(@PathVariable String codice, @PathVariable int indice,
 			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione) {
@@ -75,6 +81,9 @@ public class LobbyController {
 	}
 
 	public record EntraRichiesta(String nome, String pin) {
+	}
+
+	public record PostiRichiesta(int posti) {
 	}
 
 	public record ChiusaRichiesta(boolean chiusa) {

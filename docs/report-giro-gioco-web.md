@@ -32,6 +32,9 @@ schermata finale con classifica.
 > voce corretta ha in coda la nota con il fix.
 >
 > **Aggiornamento successivo**: risolti anche G4, G6, G7, G8 e G9.
+>
+> **Aggiornamento**: risolti anche G15 (selettore dei posti) e G17 (nome di chi
+> agisce nel registro). G16 e G18 restano aperti.
 
 ![La POV: carte e comandi non convivono](qa-pov-scambio.png)
 
@@ -285,7 +288,7 @@ della POV e le carte in mano stanno in una riga che richiede attenzione.
 
 ![Tabella mobile](qa-tavolo-mobile-390.png)
 
-### G15 — In lobby manca un selettore per 5 giocatori (media)
+### G15 — In lobby manca un selettore per 5 giocatori (media) — risolto
 
 La stanza nasce con il creatore e cinque bot (6 posti). Per giocare in 5 si devono
 togliere due bot uno per uno; non c'è un selettore “numero giocatori”. Ogni posto è un
@@ -295,6 +298,11 @@ La rimozione è reversibile solo aggiungendo un nuovo bot, che prende il nome su
 In una prova precedente, togliendo un bot interno i nomi sono rimasti `Bot 1` e `Bot 5`,
 con un buco nella numerazione.
 
+**Come è stato corretto.** In lobby c'è una riga «Giocatori» con i numeri da 4 a 8. Il
+numero scelto aggiunge o toglie i bot in coda con una sola chiamata
+(`POST /api/lobby/{codice}/posti`): i posti umani non si toccano e i bot prendono il
+primo nome libero, quindi la numerazione resta in fila.
+
 ![Lobby mobile con cinque posti](qa-lobby-mobile-390.png)
 
 ### G16 — “Carte a testa 3” in home è ancora sbagliato (bassa)
@@ -303,12 +311,16 @@ Con 5 giocatori le carte a testa sono 8 (3+3+2 per mano). La home mostra ancora
 “Carte a testa 3”. Il 3 è il massimo per mano, non per giocatore. Andrebbe scritto
 “fino a 3 per mano” o calcolato dal numero di giocatori.
 
-### G17 — Il registro eventi non dice chi fa le azioni umane (bassa)
+### G17 — Il registro eventi non dice chi fa le azioni umane (bassa) — risolto
 
 Nel registro condiviso si legge `Passi`, `Vedi`, `Punti 3`, `Dichiari 31`, mentre i bot
 hanno il nome (`Bot 1 passa`, `Bot 3 vede`). Nel giro di Peppa e Marta non si distingue
 chi ha passato o visto. Il server conosce la sessione: manca solo il nome nel testo
 dell'evento.
+
+**Come è stato corretto.** Ogni azione umana scrive il nome, con la stessa forma dei bot:
+`Peppa passa`, `Marta vede`, `Peppa punta 3`, `Marta dichiara 31`, `Marta contesta`,
+`Peppa accetta`, `Marta mostra le fiches`.
 
 ### G18 — POV con 5 giocatori: quattro avversari in 3+1 (bassa)
 

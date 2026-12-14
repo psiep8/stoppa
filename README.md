@@ -111,13 +111,16 @@ stessa stanza, ognuna con la propria sessione.
   cambio automatico da 10 gettoni, documento finale con gettoni e cambi.
 - **Lobby** (`/api/lobby`): stanza con codice di quattro lettere mai riusato, fino a 8
   posti (parte con te e cinque bot), link d'invito, PIN opzionale, chiusura agli esterni,
-  ingresso con codice, bot da aggiungere e togliere, avvio. Chi crea la stanza riceve un
-  id di sessione opaco e lo rimanda in `X-Sessione`.
+  ingresso con codice, bot da aggiungere e togliere, selettore dei posti da 4 a 8 che
+  aggiunge o toglie i bot in coda (`POST /api/lobby/{codice}/posti`), avvio. Chi crea la
+  stanza riceve un id di sessione opaco e lo rimanda in `X-Sessione`.
 - **Tavolo** (`/api/tavolo/{codice}`): una partita per stanza. Stato, passo, vedo,
   punta, prossima mano, nuova partita, riepilogo per il creatore e verbale scaricabile.
   Ogni giocatore riceve solo le proprie carte: degli altri vede solo quante ne hanno.
 - **Interfaccia** (`frontend/src/app/`): home con il nome, lobby con i posti, tavolo con
-  le carte napoletane e il registro delle mani, responsive su desktop e mobile.
+  le carte napoletane e il registro delle mani, pannello Info con gettoni e cambi (coperti
+  agli altri se il giocatore non li vuole mostrare), fine partita con classifica e
+  «pianta il giro», responsive su desktop e mobile.
 
 Coperto da test: `cd backend && ./mvnw verify`, `cd frontend && npm run build` e
 `cd frontend && npm test -- --watch=false`.
@@ -125,8 +128,6 @@ Coperto da test: `cd backend && ./mvnw verify`, `cd frontend && npm run build` e
 ### Cosa manca
 
 - **Persistenza**: stanze, sessioni e tavoli vivono in memoria e si perdono al riavvio.
-- **Riepilogo a schermo** per chi crea la lobby (l'API c'è, l'interfaccia no) e pulsante a
-  occhio per mostrare i propri gettoni. Vedi `RULES.md`.
 
 ## Grafica
 

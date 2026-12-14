@@ -112,6 +112,42 @@ public class LobbyService {
 		return vista(stanza, sessione);
 	}
 
+	/**
+	 * Sceglie quanti posti tenere: i bot in coda si tolgono o si aggiungono da
+	 * soli. Cosi' per giocare in cinque non serve toccare i posti uno a uno.
+	 */
+	public synchronized StanzaLobby impostaPosti(String codice, int quanti, String sessioneId) {
+		Stanza stanza = cerca(codice);
+		Sessione sessione = creatore(stanza, sessioneId);
+		verificaAvviata(stanza);
+		if (quanti < MINIMO_GIOCATORI || quanti > POSTI_TOTALI) {
+			throw new IllegalStateException("i posti vanno da " + MINIMO_GIOCATORI + " a " + POSTI_TOTALI);
+		}
+		long umani = stanza.posti.stream().filter(posto -> !posto.bot()).count();
+		if (umani > quanti) {
+			throw new IllegalStateException("ci sono gia' " + umani + " giocatori: non si scende sotto");
+		}
+		while (stanza.posti.size() > quanti) {
+			int ultimoBot = -1;
+			for (int i = stanza.posti.size() - 1; i >= 0; i--) {
+				if (stanza.posti.get(i).bot()) {
+					ultimoBot = i;
+					break;
+				}
+			}
+			if (ultimoBot < 0) {
+				throw new IllegalStateException("i posti occupati non si tolgono da qui");
+			}
+			stanza.posti.remove(ultimoBot);
+		}
+		while (stanza.posti.size() < quanti) {
+			stanza.posti.add(new Posto(null, nomeBotLibero(stanza)));
+		}
+		spegniStopponeSeNonCinque(stanza);
+		annuncia(stanza);
+		return vista(stanza, sessione);
+	}
+
 	public synchronized StanzaLobby togliPosto(String codice, int indice, String sessioneId) {
 		Stanza stanza = cerca(codice);
 		Sessione sessione = creatore(stanza, sessioneId);
@@ -273,6 +309,24 @@ public class LobbyService {
 			}
 		}
 		throw new IllegalStateException("nessun codice stanza libero");
+	}
+
+	/** Il primo nome "Bot N" non usato: dopo una rimozione i nomi restano in fila. */
+	private static String nomeBotLibero(Stanza stanza) {
+		for (int i = 1; i <= POSTI_TOTALI; i++) {
+			String nome = "Bot " + i;
+			boolean preso = false;
+			for (Posto posto : stanza.posti) {
+				if (posto.nome.equals(nome)) {
+					preso = true;
+					break;
+				}
+			}
+			if (!preso) {
+				return nome;
+			}
+		}
+		throw new IllegalStateException("nessun nome bot libero");
 	}
 
 	private static String pulisciPin(String pin) {

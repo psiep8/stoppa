@@ -278,6 +278,45 @@ class LobbyServiceTest {
 	}
 
 	@Test
+	void iPostiSiSceglionoInUnColpoSolo() {
+		IngressoLobby creatore = lobby.crea("Peppa");
+		String codice = creatore.stanza().codice();
+
+		StanzaLobby cinque = lobby.impostaPosti(codice, 5, creatore.sessione());
+
+		assertEquals(5, cinque.posti().size());
+		assertTrue(cinque.stopponeDisponibile());
+		assertEquals(6, lobby.impostaPosti(codice, 6, creatore.sessione()).posti().size());
+		List<String> nomi = lobby.stanza(codice, creatore.sessione()).posti().stream().map(PostoLobby::nome)
+				.toList();
+		assertTrue(nomi.containsAll(List.of("Bot 1", "Bot 2", "Bot 3", "Bot 4", "Bot 5")), nomi.toString());
+	}
+
+	@Test
+	void iPostiNonScendonoSottoIGiocatoriSeduti() {
+		IngressoLobby creatore = lobby.crea("Peppa");
+		String codice = creatore.stanza().codice();
+		// Fanno cinque persone: con cinque seduti non si scende a quattro.
+		lobby.entra(codice, "Anna");
+		lobby.entra(codice, "Bruno");
+		lobby.impostaPosti(codice, 6, creatore.sessione());
+		lobby.entra(codice, "Carla");
+		lobby.entra(codice, "Dino");
+
+		assertThrows(IllegalStateException.class, () -> lobby.impostaPosti(codice, 4, creatore.sessione()));
+		assertEquals(5, lobby.impostaPosti(codice, 5, creatore.sessione()).posti().size());
+	}
+
+	@Test
+	void iPostiSiSceglionoSoloPrimaDellAvvio() {
+		IngressoLobby creatore = lobby.crea("Peppa");
+		String codice = creatore.stanza().codice();
+		lobby.avvia(codice, creatore.sessione());
+
+		assertThrows(IllegalStateException.class, () -> lobby.impostaPosti(codice, 4, creatore.sessione()));
+	}
+
+	@Test
 	void ilCodiceNonCambiaTraLeChiamate() {
 		IngressoLobby ingresso = lobby.crea("Peppa");
 		List<PostoLobby> posti = lobby.stanza(ingresso.stanza().codice(), ingresso.sessione()).posti();

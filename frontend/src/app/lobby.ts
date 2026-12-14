@@ -102,6 +102,23 @@ import { IngressoLobby, PostoLobby, StanzaLobby, StatoTavolo, inviaApi } from '.
           }
         }
       </div>
+
+      @if (!avviata() && creatore()) {
+        <div class="posti-scelta" role="group" aria-label="Quanti giocatori al tavolo">
+          <span>Giocatori</span>
+          @for (quanti of sceltePosti(); track quanti) {
+            <button
+              type="button"
+              class="ghost"
+              (click)="scegliPosti(quanti)"
+              [disabled]="attesa() || occupati() === quanti"
+              [attr.aria-pressed]="occupati() === quanti"
+            >
+              {{ quanti }}
+            </button>
+          }
+        </div>
+      }
       }
 
       <footer class="azioni">
@@ -561,6 +578,36 @@ import { IngressoLobby, PostoLobby, StanzaLobby, StatoTavolo, inviaApi } from '.
         color: var(--testo-tenue);
       }
 
+      /* Quanti posti tenere: i bot in coda si tolgono da soli. */
+      .posti-scelta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+        padding-bottom: 0.4rem;
+      }
+
+      .posti-scelta span {
+        margin-right: 0.35rem;
+        font-size: 0.64rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--testo-tenue);
+      }
+
+      .posti-scelta button {
+        min-width: 2.1rem;
+        padding: 0.2rem 0.5rem;
+        font-family: var(--serif);
+        font-size: 0.95rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .posti-scelta button[aria-pressed='true'] {
+        border-color: var(--oro);
+        color: var(--oro);
+      }
+
       .errore {
         padding: 0.7rem 0.9rem;
         border: 1px solid rgba(143, 50, 38, 0.35);
@@ -617,6 +664,13 @@ export class Lobby implements OnInit, OnDestroy {
   protected readonly totali = computed(() => this.stanza()?.postiTotali ?? 8);
 
   protected readonly minimo = computed(() => this.stanza()?.minimoGiocatori ?? 4);
+
+  /** I numeri di posti che si possono scegliere: dal minimo a tutti gli otto. */
+  protected readonly sceltePosti = computed(() => {
+    const da = this.minimo();
+    const a = this.totali();
+    return Array.from({ length: Math.max(0, a - da + 1) }, (_, i) => da + i);
+  });
 
   protected readonly mio = computed(() => this.stanza()?.tuoIndice ?? -1);
 
@@ -751,6 +805,16 @@ export class Lobby implements OnInit, OnDestroy {
     }
     void this.eseguiStanza(() =>
       inviaApi<StanzaLobby>(`/api/lobby/${codice}/bot`, 'POST', undefined, this.sessione()),
+    );
+  }
+
+  protected scegliPosti(quanti: number): void {
+    const codice = this.stanza()?.codice;
+    if (!codice || quanti === this.occupati()) {
+      return;
+    }
+    void this.eseguiStanza(() =>
+      inviaApi<StanzaLobby>(`/api/lobby/${codice}/posti`, 'POST', { posti: quanti }, this.sessione()),
     );
   }
 

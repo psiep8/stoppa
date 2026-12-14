@@ -148,21 +148,21 @@ public class TavoloService {
 	public synchronized StatoTavolo passa(String codice, String sessioneId) {
 		Accesso accesso = accessoDiTurno(codice, sessioneId);
 		accesso.tavolo.partita.passa();
-		aggiungiEvento(accesso.tavolo, "Passi");
+		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " passa");
 		return dopoLaMossa(accesso);
 	}
 
 	public synchronized StatoTavolo vedo(String codice, String sessioneId) {
 		Accesso accesso = accessoDiTurno(codice, sessioneId);
 		accesso.tavolo.partita.vedo();
-		aggiungiEvento(accesso.tavolo, "Vedi");
+		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " vede");
 		return dopoLaMossa(accesso);
 	}
 
 	public synchronized StatoTavolo punta(String codice, String sessioneId, int gettoni) {
 		Accesso accesso = accessoDiTurno(codice, sessioneId);
 		accesso.tavolo.partita.punta(gettoni);
-		aggiungiEvento(accesso.tavolo, "Punti " + gettoni);
+		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " punta " + gettoni);
 		return dopoLaMossa(accesso);
 	}
 
@@ -177,7 +177,7 @@ public class TavoloService {
 		} else {
 			accesso.tavolo.fichesInVista.remove(sessioneId);
 		}
-		aggiungiEvento(accesso.tavolo, (mostra ? "Mostri" : "Copri") + " le fiches");
+		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + (mostra ? " mostra" : " copre") + " le fiches");
 		return annuncia(accesso);
 	}
 
@@ -185,7 +185,7 @@ public class TavoloService {
 	public synchronized StatoTavolo dichiara(String codice, String sessioneId, int punti) {
 		Accesso accesso = accessoInDichiarazione(codice, sessioneId);
 		accesso.tavolo.partita.dichiara(accesso.indice(), punti);
-		aggiungiEvento(accesso.tavolo, "Dichiari " + punti);
+		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " dichiara " + punti);
 		return dopoLaMossa(accesso);
 	}
 
@@ -193,7 +193,7 @@ public class TavoloService {
 	public synchronized StatoTavolo contesta(String codice, String sessioneId) {
 		Accesso accesso = accessoInDichiarazione(codice, sessioneId);
 		accesso.tavolo.partita.contesta(accesso.indice());
-		aggiungiEvento(accesso.tavolo, "Contesti");
+		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " contesta");
 		return dopoLaMossa(accesso);
 	}
 
@@ -201,7 +201,7 @@ public class TavoloService {
 	public synchronized StatoTavolo accetta(String codice, String sessioneId) {
 		Accesso accesso = accessoInDichiarazione(codice, sessioneId);
 		accesso.tavolo.partita.accetta(accesso.indice());
-		aggiungiEvento(accesso.tavolo, "Accetti");
+		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " accetta");
 		Mano mano = accesso.tavolo.partita.mano();
 		if (mano.inDichiarazione() && mano.dichiarazione() == 0) {
 			String chi = accesso.tavolo.partita.giocatori().get(mano.dichiarante()).nome();
@@ -333,6 +333,11 @@ public class TavoloService {
 	private StatoTavolo annuncia(Accesso accesso) {
 		eventi.publishEvent(new StatoTavoloCambiato(accesso.tavolo.codice));
 		return statoPer(accesso);
+	}
+
+	/** Il nome di chi ha mosso: il registro condiviso lo dice per tutti. */
+	private static String chiHaMosso(Accesso accesso) {
+		return accesso.tavolo.partita.giocatori().get(accesso.indice()).nome();
 	}
 
 	private StatoTavolo dopoLaMossa(Accesso accesso) {
