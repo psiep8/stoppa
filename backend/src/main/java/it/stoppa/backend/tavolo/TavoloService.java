@@ -6,8 +6,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import it.stoppa.backend.game.Carta;
@@ -31,19 +35,43 @@ import it.stoppa.backend.salvataggio.TavoloSalvato;
  *
  * Dopo ogni mossa i bot giocano fino al turno di un giocatore umano, cosi' chi
  * chiama riceve sempre uno stato pronto da mostrare.
+ *
+ * Un umano che non muove entro il tempo del turno non blocca la partita: il
+ * server passa per lui, oppure dichiara il vero o accetta, e lo scrive nel
+ * registro con "tempo scaduto".
  */
 @Service
 public class TavoloService {
 
+	/** Oltre questo limite il turno non si allunga, anche se la proprieta' lo chiede. */
+	public static final int MASSIMO_SECONDI_TURNO = 60;
+
 	private final Map<String, PartitaTavolo> tavoli = new ConcurrentHashMap<>();
+
+	/** Quando scade il turno di ogni tavolo: si rinnova solo quando cambia il turno. */
+	private final Map<String, Attesa> attese = new ConcurrentHashMap<>();
+
+	private final int secondiTurno;
+
+	/** I millisecondi dell'orologio: i test lo spostano a mano. */
+	private final LongSupplier orologio;
 
 	private final SessioniService sessioni;
 
 	private final ApplicationEventPublisher eventi;
 
-	public TavoloService(SessioniService sessioni, ApplicationEventPublisher eventi) {
+	@Autowired
+	public TavoloService(SessioniService sessioni, ApplicationEventPublisher eventi,
+			@Value("${stoppa.turno.secondi:45}") int secondiTurno) {
+		this(sessioni, eventi, secondiTurno, System::currentTimeMillis);
+	}
+
+	TavoloService(SessioniService sessioni, ApplicationEventPublisher eventi, int secondiTurno,
+			LongSupplier orologio) {
 		this.sessioni = sessioni;
 		this.eventi = eventi;
+		this.secondiTurno = Math.clamp(secondiTurno, 1, MASSIMO_SECONDI_TURNO);
+		this.orologio = orologio;
 	}
 
 	public synchronized void crea(String codice, List<PostoTavolo> posti) {
@@ -62,6 +90,7 @@ public class TavoloService {
 		if (tavolo.partita.mano().chiusa()) {
 			aggiungiEvento(tavolo, esitoMano(tavolo));
 		}
+		aggiornaAttesa(tavolo, orologio.getAsLong());
 	}
 
 	/** I dati di tutti i tavoli, per il salvataggio su file. */
@@ -76,14 +105,40 @@ public class TavoloService {
 	/** Rimette a tavola le partite salvate: chi rientra trova la sua mano. */
 	public synchronized void carica(List<TavoloSalvato> salvati) {
 		for (TavoloSalvato salvato : salvati) {
-			tavoli.put(salvato.codice(), new PartitaTavolo(salvato));
+			PartitaTavolo tavolo = new PartitaTavolo(salvato);
+			tavoli.put(salvato.codice(), tavolo);
+			// Dopo un riavvio il tempo del turno riparte da capo.
+			aggiornaAttesa(tavolo, orologio.getAsLong());
 		}
 	}
 
 	/** Svuota i tavoli: serve quando un salvataggio non si riesce ad applicare. */
 	public synchronized void svuota() {
 		tavoli.clear();
+		attese.clear();
 	}
+
+	/**
+	 * Il controllo del tempo dei turni: chi non muove entro il limite si vede
+	 * giocare la mossa dal server, cosi' la partita va avanti anche se ha chiuso
+	 * la scheda.
+	 */
+		@Scheduled(fixedDelay = 1000)
+		public synchronized void controllaTempi() {
+			long adesso = orologio.getAsLong();
+			for (PartitaTavolo tavolo : List.copyOf(tavoli.values())) {
+				Attesa attesa = attese.get(tavolo.codice);
+				if (attesa == null || adesso < attesa.scadenza()) {
+					continue;
+				}
+				Turno corrente = turnoDi(tavolo);
+				if (corrente == null || !corrente.firma().equals(attesa.firma())) {
+					aggiornaAttesa(tavolo, adesso);
+					continue;
+				}
+				mossaScaduta(tavolo, attesa.indice());
+			}
+		}
 
 	public synchronized StatoTavolo stato(String codice, String sessioneId) {
 		Accesso accesso = accedi(codice, sessioneId);
@@ -171,21 +226,24 @@ public class TavoloService {
 		Accesso accesso = accessoDiTurno(codice, sessioneId);
 		accesso.tavolo.partita.passa();
 		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " passa");
-		return dopoLaMossa(accesso);
+		dopoLaMossa(accesso.tavolo);
+		return annuncia(accesso);
 	}
 
 	public synchronized StatoTavolo vedo(String codice, String sessioneId) {
 		Accesso accesso = accessoDiTurno(codice, sessioneId);
 		accesso.tavolo.partita.vedo();
 		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " vede");
-		return dopoLaMossa(accesso);
+		dopoLaMossa(accesso.tavolo);
+		return annuncia(accesso);
 	}
 
 	public synchronized StatoTavolo punta(String codice, String sessioneId, int gettoni) {
 		Accesso accesso = accessoDiTurno(codice, sessioneId);
 		accesso.tavolo.partita.punta(gettoni);
 		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " punta " + gettoni);
-		return dopoLaMossa(accesso);
+		dopoLaMossa(accesso.tavolo);
+		return annuncia(accesso);
 	}
 
 	/**
@@ -208,7 +266,8 @@ public class TavoloService {
 		Accesso accesso = accessoInDichiarazione(codice, sessioneId);
 		accesso.tavolo.partita.dichiara(accesso.indice(), punti);
 		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " dichiara " + punti);
-		return dopoLaMossa(accesso);
+		dopoLaMossa(accesso.tavolo);
+		return annuncia(accesso);
 	}
 
 	/** Contesta la dichiarazione: il server gira le carte e dice chi ha ragione. */
@@ -216,7 +275,8 @@ public class TavoloService {
 		Accesso accesso = accessoInDichiarazione(codice, sessioneId);
 		accesso.tavolo.partita.contesta(accesso.indice());
 		aggiungiEvento(accesso.tavolo, chiHaMosso(accesso) + " contesta");
-		return dopoLaMossa(accesso);
+		dopoLaMossa(accesso.tavolo);
+		return annuncia(accesso);
 	}
 
 	/** Accetta la dichiarazione senza contestarla. */
@@ -229,7 +289,8 @@ public class TavoloService {
 			String chi = accesso.tavolo.partita.giocatori().get(mano.dichiarante()).nome();
 			aggiungiEvento(accesso.tavolo, "Tocca di nuovo a " + chi);
 		}
-		return dopoLaMossa(accesso);
+		dopoLaMossa(accesso.tavolo);
+		return annuncia(accesso);
 	}
 
 	/** Nel proprio turno si butta una scala che parte dalla carta scelta. */
@@ -242,7 +303,8 @@ public class TavoloService {
 		int rimaste = partita.stoppone().carteDi(accesso.indice()).size();
 		aggiungiEvento(accesso.tavolo,
 				"Lo Stoppone · " + nome + " butta " + (quante - rimaste) + " carte");
-		return dopoLaMossa(accesso);
+		dopoLaMossa(accesso.tavolo);
+		return annuncia(accesso);
 	}
 
 	public synchronized StatoTavolo passaStoppone(String codice, String sessioneId) {
@@ -250,7 +312,8 @@ public class TavoloService {
 		Partita partita = accesso.tavolo.partita;
 		partita.passaStoppone(accesso.indice());
 		aggiungiEvento(accesso.tavolo, "Lo Stoppone · " + partita.giocatori().get(accesso.indice()).nome() + " passa");
-		return dopoLaMossa(accesso);
+		dopoLaMossa(accesso.tavolo);
+		return annuncia(accesso);
 	}
 
 	/**
@@ -353,8 +416,13 @@ public class TavoloService {
 	 * entrambi di qui, quindi ogni mossa riuscita arriva a tutti i presenti.
 	 */
 	private StatoTavolo annuncia(Accesso accesso) {
-		eventi.publishEvent(new StatoTavoloCambiato(accesso.tavolo.codice));
+		annunciaEvento(accesso.tavolo);
 		return statoPer(accesso);
+	}
+
+	private void annunciaEvento(PartitaTavolo tavolo) {
+		aggiornaAttesa(tavolo, orologio.getAsLong());
+		eventi.publishEvent(new StatoTavoloCambiato(tavolo.codice));
 	}
 
 	/** Il nome di chi ha mosso: il registro condiviso lo dice per tutti. */
@@ -362,28 +430,119 @@ public class TavoloService {
 		return accesso.tavolo.partita.giocatori().get(accesso.indice()).nome();
 	}
 
-	private StatoTavolo dopoLaMossa(Accesso accesso) {
-		Partita partita = accesso.tavolo.partita;
+	private void dopoLaMossa(PartitaTavolo tavolo) {
+		Partita partita = tavolo.partita;
 		if (partita.stoppone() != null) {
 			if (!partita.stoppone().finito()) {
-				giocaBot(accesso.tavolo);
+				giocaBot(tavolo);
 			}
 			if (partita.stoppone().finito()) {
-				aggiungiEvento(accesso.tavolo, esitoStoppone(accesso.tavolo));
+				aggiungiEvento(tavolo, esitoStoppone(tavolo));
 			}
-			return annuncia(accesso);
+			return;
 		}
 		if (!partita.mano().chiusa()) {
-			giocaBot(accesso.tavolo);
+			giocaBot(tavolo);
 		}
 		if (partita.mano().chiusa()) {
-			aggiungiEvento(accesso.tavolo, esitoMano(accesso.tavolo));
+			aggiungiEvento(tavolo, esitoMano(tavolo));
 		}
 		// Con il giro piantato la partita finisce qui, senza un'altra chiamata.
 		if (partita.finita()) {
-			aggiungiEsitoPartita(accesso.tavolo, partita);
+			aggiungiEsitoPartita(tavolo, partita);
 		}
-		return annuncia(accesso);
+	}
+
+	/** Il turno e' scaduto: il server gioca al posto di chi non c'e'. */
+	private void mossaScaduta(PartitaTavolo tavolo, int indice) {
+		Partita partita = tavolo.partita;
+		String nome = partita.giocatori().get(indice).nome();
+		if (partita.stoppone() != null) {
+			partita.passaStoppone(indice);
+			aggiungiEvento(tavolo, "Lo Stoppone · " + nome + " passa · tempo scaduto");
+		} else {
+			Mano mano = partita.mano();
+			if (mano.inDichiarazione() && mano.dichiarazione() == 0) {
+				// Chi non parla dice il vero: e' la mossa che non puo' mai essere un bluff.
+				int punti = Punteggio.calcola(mano.carteDi(indice));
+				partita.dichiara(indice, punti);
+				aggiungiEvento(tavolo, nome + " dichiara " + punti + " · tempo scaduto");
+			} else if (mano.inDichiarazione()) {
+				partita.accetta(indice);
+				aggiungiEvento(tavolo, nome + " accetta · tempo scaduto");
+			} else {
+				partita.passa();
+				aggiungiEvento(tavolo, nome + " passa · tempo scaduto");
+			}
+		}
+		dopoLaMossa(tavolo);
+		annunciaEvento(tavolo);
+	}
+
+	/**
+	 * Chi deve muovere adesso, se e' un umano, con la sua firma. La firma dice la
+	 * mano, il giocatore e quante mosse sono gia' state giocate: cosi' un secondo
+	 * turno dello stesso giocatore nella stessa mano parte sempre con il tempo
+	 * pieno, mentre la sola lettura dello stato non rimanda mai la scadenza.
+	 * Non dice quando scade: la scadenza nasce solo qui in {@link #aggiornaAttesa}.
+	 */
+	private Turno turnoDi(PartitaTavolo tavolo) {
+		Partita partita = tavolo.partita;
+		if (partita.finita()) {
+			return null;
+		}
+		int indice;
+		String firma;
+		if (partita.stoppone() != null) {
+			Stoppone stoppone = partita.stoppone();
+			if (stoppone.finito()) {
+				return null;
+			}
+			indice = stoppone.turno();
+			firma = "stoppone:" + indice + ":" + stoppone.mosse();
+		} else {
+			Mano mano = partita.mano();
+			if (mano.chiusa()) {
+				return null;
+			}
+			if (mano.inDichiarazione() && mano.dichiarazione() == 0) {
+				indice = mano.dichiarante();
+				firma = "dichiara:" + mano.numero() + ":" + indice + ":" + mano.mosse();
+			} else if (mano.inDichiarazione()) {
+				indice = primoRisponditore(mano);
+				firma = "risponde:" + mano.numero() + ":" + indice + ":" + mano.mosse();
+			} else {
+				indice = mano.giocatoreDiTurno();
+				firma = "puntata:" + mano.numero() + ":" + indice + ":" + mano.mosse();
+			}
+		}
+		if (indice < 0 || indice >= tavolo.posti.size() || tavolo.posti.get(indice).bot()) {
+			return null;
+		}
+		return new Turno(indice, firma);
+	}
+
+	/** Il primo che deve rispondere alla dichiarazione, o -1 se hanno risposto tutti. */
+	private static int primoRisponditore(Mano mano) {
+		for (int giocatore : mano.attivi()) {
+			if (giocatore != mano.dichiarante() && !mano.accettato().contains(giocatore)) {
+				return giocatore;
+			}
+		}
+		return -1;
+	}
+
+	private void aggiornaAttesa(PartitaTavolo tavolo, long adesso) {
+		Turno turno = turnoDi(tavolo);
+		if (turno == null) {
+			attese.remove(tavolo.codice);
+			return;
+		}
+		Attesa prima = attese.get(tavolo.codice);
+		if (prima == null || !prima.firma().equals(turno.firma())) {
+			attese.put(tavolo.codice,
+					new Attesa(turno.indice(), turno.firma(), adesso + secondiTurno * 1000L));
+		}
 	}
 
 	/**
@@ -781,6 +940,14 @@ public class TavoloService {
 	}
 
 	private record Accesso(PartitaTavolo tavolo, Sessione sessione, int indice) {
+	}
+
+	/** Chi aspetta di muovere e quando scade il suo turno. */
+	private record Attesa(int indice, String firma, long scadenza) {
+	}
+
+	/** Chi deve muovere adesso e la sua firma: ancora senza scadenza. */
+	private record Turno(int indice, String firma) {
 	}
 
 }

@@ -24,7 +24,8 @@ class TavoloServiceTest {
 
 	private final List<StatoTavoloCambiato> annunci = new ArrayList<>();
 
-	private final TavoloService tavolo = new TavoloService(sessioni, evento -> annunci.add((StatoTavoloCambiato) evento));
+	private final TavoloService tavolo = new TavoloService(sessioni,
+			evento -> annunci.add((StatoTavoloCambiato) evento), 45);
 
 	private String sessione(String nome, boolean creatore) {
 		return sessioni.crea(nome, CODICE, creatore).id();
@@ -309,6 +310,140 @@ class TavoloServiceTest {
 		assertEquals(5, chiuso.mano().vociPuntino().size());
 	}
 
+	/** Servizio con orologio a mano: il tempo avanza solo quando il test lo sposta. */
+	private TavoloService aTempo(long[] adesso, int secondi) {
+		return new TavoloService(sessioni, evento -> {
+		}, secondi, () -> adesso[0]);
+	}
+
+	/** Quante volte il registro dice che il tempo e' scaduto. */
+	private static long volteScaduto(StatoTavolo stato) {
+		return stato.eventi().stream().filter(evento -> evento.endsWith("tempo scaduto")).count();
+	}
+
+	@Test
+	void chiNonGiocaEntroIlTempoPassaDaSolo() {
+		long[] adesso = { 0 };
+		TavoloService aTempo = aTempo(adesso, 30);
+		String creatore = sessione("Tu", true);
+		aTempo.crea(CODICE, conBot(creatore));
+
+		aTempo.controllaTempi();
+		assertTrue(aTempo.stato(CODICE, creatore).toccaATe(), "senza tempo scaduto il turno resta a te");
+		assertEquals(0, volteScaduto(aTempo.stato(CODICE, creatore)),
+				"prima della scadenza il server non gioca");
+
+		adesso[0] = 30_001;
+		aTempo.controllaTempi();
+
+		StatoTavolo dopo = aTempo.stato(CODICE, creatore);
+		assertTrue(dopo.eventi().contains("Tu passa · tempo scaduto"), dopo.eventi().toString());
+		assertEquals(1, volteScaduto(dopo), "la mossa scaduta si scrive nel registro una volta sola");
+	}
+
+	@Test
+	void ilTempoDelTurnoNonSuperaSessantaSecondi() {
+		long[] adesso = { 0 };
+		TavoloService aTempo = aTempo(adesso, 600);
+		String creatore = sessione("Tu", true);
+		aTempo.crea(CODICE, conBot(creatore));
+
+		adesso[0] = 59_000;
+		aTempo.controllaTempi();
+		assertEquals(0, volteScaduto(aTempo.stato(CODICE, creatore)),
+				"prima dei sessanta secondi non scade niente");
+
+		adesso[0] = 60_001;
+		aTempo.controllaTempi();
+		assertTrue(aTempo.stato(CODICE, creatore).eventi().contains("Tu passa · tempo scaduto"),
+				"il tetto e' sessanta secondi, non i seicento chiesti");
+	}
+
+	@Test
+	void chiNonSIprendeIlTempoInDichiarazioneDichiaraIlVero() {
+		long[] adesso = { 0 };
+		TavoloService aTempo = aTempo(adesso, 30);
+		String peppa = sessione("Peppa", true);
+		String anna = sessione("Anna", false);
+		aTempo.crea(CODICE, conBot(peppa, anna));
+
+		// Si gioca la mano finche' la parola non tocca a un umano: li' si ferma e si
+		// lascia scadere il tempo.
+		int guardia = 0;
+		StatoTavolo prima = aTempo.stato(CODICE, peppa);
+		while (!attendeLaParola(aTempo, peppa, anna) && guardia++ < 60) {
+			if (prima.mano().chiusa()) {
+				prima = aTempo.prossimaMano(CODICE, peppa);
+				continue;
+			}
+			giocaUnaMossa(aTempo, peppa, anna);
+			prima = aTempo.stato(CODICE, peppa);
+		}
+		assertTrue(prima.mano().inDichiarazione(), "la dichiarazione non si e' aperta");
+		assertTrue(prima.puoiDichiarare() || prima.puoiRispondere(), "la parola deve essere di un umano");
+
+		adesso[0] = 30_001;
+		aTempo.controllaTempi();
+
+		StatoTavolo dopo = aTempo.stato(CODICE, peppa);
+		assertEquals(1, volteScaduto(dopo), dopo.eventi().toString());
+		assertFalse(dopo.puoiDichiarare(), "la dichiarazione scaduta non aspetta piu' Peppa");
+	}
+
+	/** Vero se la dichiarazione e' aperta e la parola tocca a uno dei due umani. */
+	private boolean attendeLaParola(TavoloService servizio, String... sessioni) {
+		for (String sessione : sessioni) {
+			StatoTavolo stato = servizio.stato(CODICE, sessione);
+			if (stato.mano().inDichiarazione() && (stato.puoiDichiarare() || stato.puoiRispondere())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Test
+	void ilTempoRiparteAlSecondoTurnoDelloStessoGiocatore() {
+		long[] adesso = { 0 };
+		TavoloService aTempo = aTempo(adesso, 30);
+		String tu = sessione("Tu", true);
+		String anna = sessione("Anna", false);
+		String marta = sessione("Marta", false);
+		String luca = sessione("Luca", false);
+		List<PostoTavolo> posti = List.of(new PostoTavolo(tu, "Tu"), new PostoTavolo(anna, "Anna"),
+				new PostoTavolo(marta, "Marta"), new PostoTavolo(luca, "Luca"));
+		aTempo.crea(CODICE, posti);
+
+		// Primo giro: Tu punta 2, Anna e Marta vedono, Luca rilancia a 3.
+		// Il turno torna a Tu, che deve vedere o rilanciare.
+		aTempo.punta(CODICE, tu, 2);
+		adesso[0] = 10_000;
+		aTempo.vedo(CODICE, anna);
+		adesso[0] = 20_000;
+		aTempo.vedo(CODICE, marta);
+		adesso[0] = 25_000;
+		aTempo.punta(CODICE, luca, 3);
+
+		StatoTavolo secondoTurno = aTempo.stato(CODICE, tu);
+		assertTrue(secondoTurno.toccaATe(), "il turno deve tornare a Tu");
+		assertEquals(3, secondoTurno.mano().puntataMassima());
+
+		// 30 secondi dopo il primo turno, ma solo 5 dopo l'ultimo: il secondo
+		// turno ha tutto il tempo, non la scadenza del primo.
+		adesso[0] = 30_001;
+		aTempo.controllaTempi();
+		StatoTavolo primaDellaScadenza = aTempo.stato(CODICE, tu);
+		assertEquals(0, volteScaduto(primaDellaScadenza),
+				"il secondo turno non eredita la scadenza del primo");
+		assertTrue(primaDellaScadenza.toccaATe(), "il secondo turno resta di Tu");
+
+		// Passano altri 30 secondi dalla sua ultima mossa nota: ora scade davvero.
+		adesso[0] = 55_001;
+		aTempo.controllaTempi();
+		StatoTavolo dopo = aTempo.stato(CODICE, tu);
+		assertTrue(dopo.eventi().stream().anyMatch(evento -> evento.equals("Tu passa · tempo scaduto")),
+				dopo.eventi().toString());
+	}
+
 	@Test
 	void ilRiepilogoESoloDiChiCreaLaLobby() {
 		String peppa = sessione("Peppa", true);
@@ -341,8 +476,12 @@ class TavoloServiceTest {
 
 	/** La prima mossa possibile di un umano, con il controllo del punto da contestare. */
 	private StatoTavolo giocaUnaMossa(String... sessioni) {
+		return giocaUnaMossa(tavolo, sessioni);
+	}
+
+	private StatoTavolo giocaUnaMossa(TavoloService servizio, String... sessioni) {
 		for (String sessione : sessioni) {
-			StatoTavolo stato = tavolo.stato(CODICE, sessione);
+			StatoTavolo stato = servizio.stato(CODICE, sessione);
 			if (stato.mano().inDichiarazione()) {
 				int punti = puntoInMano(stato);
 				if (stato.puoiRispondere()) {
@@ -352,15 +491,15 @@ class TavoloServiceTest {
 				}
 				if (stato.puoiDichiarare()) {
 					// dire il vero: dopo tre bluff il server accetta solo la verita'
-					return tavolo.dichiara(CODICE, sessione, punti);
+					return servizio.dichiara(CODICE, sessione, punti);
 				}
 				if (stato.puoiRispondere()) {
-					return stato.puoiContestare() ? tavolo.contesta(CODICE, sessione)
-							: tavolo.accetta(CODICE, sessione);
+					return stato.puoiContestare() ? servizio.contesta(CODICE, sessione)
+							: servizio.accetta(CODICE, sessione);
 				}
 			} else if (stato.toccaATe()) {
-				return stato.mano().puntataMassima() == 0 ? tavolo.passa(CODICE, sessione)
-						: tavolo.vedo(CODICE, sessione);
+				return stato.mano().puntataMassima() == 0 ? servizio.passa(CODICE, sessione)
+						: servizio.vedo(CODICE, sessione);
 			}
 		}
 		throw new IllegalStateException("nessun umano puo' muovere");

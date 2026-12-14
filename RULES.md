@@ -66,6 +66,13 @@ insieme e si rifa' il punto con lo stesso criterio: vince chi totalizza piu' pun
   giocatore resta senza gettoni scatta il **cambio automatico da 10**, che copre
   quello che deve.
 
+## Turno a tempo
+
+Chi non muove entro il tempo del turno (45 secondi, al massimo 60) si vede giocare
+la mossa dal server: **passa** nelle puntate, **dice il vero** se deve dichiarare,
+**accetta** se deve rispondere, **passa** nello Stoppone. Il registro scrive il
+nome e «tempo scaduto», così gli altri sanno che non era una scelta.
+
 ## Puntino
 
 Nelle mani con **due carte a testa** (con 5, 7 o 8 giocatori è l'ultima mano)

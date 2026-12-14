@@ -48,6 +48,23 @@ class DistribuzioneTest {
 	}
 
 	@Test
+	void conPuntinoPrimaLaManoDaDueVaPerPrima() {
+		Distribuzione distribuzione = new Mazziere(new Random(7)).distribuisci(5, OrdineMani.PUNTINO_PRIMA);
+		assertEquals(List.of(2, 3, 3), tagli(distribuzione));
+		assertEquals(List.of(2, 3, 3), Mazziere.tagli(8, OrdineMani.PUNTINO_PRIMA));
+		assertEquals(List.of(3, 3), Mazziere.tagli(6, OrdineMani.PUNTINO_PRIMA));
+	}
+
+	@Test
+	void conPuntinoInMezzoLaManoDaDueStaNelMezzo() {
+		Distribuzione distribuzione = new Mazziere(new Random(7)).distribuisci(5, OrdineMani.PUNTINO_IN_MEZZO);
+		assertEquals(List.of(3, 2, 3), tagli(distribuzione));
+		assertEquals(List.of(3, 2, 3), Mazziere.tagli(8, OrdineMani.PUNTINO_IN_MEZZO));
+		// Con due mani in tutto la mano da due resta la prima.
+		assertEquals(List.of(2, 3), Mazziere.tagli(5, OrdineMani.PUNTINO_IN_MEZZO));
+	}
+
+	@Test
 	void conSeiGiocatoriSiGiocaTreTreESiScartanoQuattroFigure() {
 		Distribuzione distribuzione = distribuisci(6);
 		assertEquals(List.of(3, 3), tagli(distribuzione));

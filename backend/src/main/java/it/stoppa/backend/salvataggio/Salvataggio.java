@@ -20,6 +20,7 @@ import it.stoppa.backend.tavolo.StatoTavoloCambiato;
 import it.stoppa.backend.tavolo.TavoloService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -43,7 +44,12 @@ public class Salvataggio {
 
 	private final boolean attivo;
 
-	private final JsonMapper json = JsonMapper.builder().build();
+	// Le proprieta' sconosciute si ignorano: cosi' un file scritto da una
+	// versione precedente, con campi poi tolti (come l'ordine in lobby),
+	// si carica ancora invece di finire tra i file rotti.
+	private final JsonMapper json = JsonMapper.builder()
+			.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+			.build();
 
 	private final SessioniService sessioni;
 

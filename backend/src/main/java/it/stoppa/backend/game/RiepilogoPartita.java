@@ -3,7 +3,7 @@ package it.stoppa.backend.game;
 import java.util.List;
 
 /**
- * Fotografia del tavolo per chi crea la lobby: gettoni, debiti e punto di ogni
+ * Fotografia del tavolo per chi crea la lobby: fiches, debiti e punto di ogni
  * giocatore, piatto e mano in corso. {@code giocati}, {@code incassati} e
  * {@code cambi} servono al verbale di fine partita.
  */

@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Un giocatore al tavolo: nome, gettoni e carte raccolte mano dopo mano.
+ * Un giocatore al tavolo: nome, fiches e carte raccolte mano dopo mano.
  * Le fiches possono scendere sotto zero: si gioca a debito e l'automatico
- * cambio da dieci gettoni copre quello che manca a chi ha vinto.
+ * cambio da dieci fiches copre quello che manca a chi ha vinto.
  */
 public final class Giocatore {
 
@@ -59,28 +59,28 @@ public final class Giocatore {
 		return fiches;
 	}
 
-	/** Gettoni giocati a debito e non ancora coperti dal cambio. */
+	/** Fiches giocate a debito e non ancora coperte dal cambio. */
 	public int debito() {
 		return Math.max(0, -fiches);
 	}
 
-	public void aggiungiFiches(int gettoni) {
-		if (gettoni < 0) {
-			throw new IllegalArgumentException("gettoni negativi: " + gettoni);
+	public void aggiungiFiches(int fiches) {
+		if (fiches < 0) {
+			throw new IllegalArgumentException("fiches negative: " + fiches);
 		}
-		fiches += gettoni;
-		incassati += gettoni;
+		this.fiches += fiches;
+		incassati += fiches;
 	}
 
-	public void scalaFiches(int gettoni) {
-		if (gettoni < 0) {
-			throw new IllegalArgumentException("gettoni negativi: " + gettoni);
+	public void scalaFiches(int fiches) {
+		if (fiches < 0) {
+			throw new IllegalArgumentException("fiches negative: " + fiches);
 		}
-		fiches -= gettoni;
-		giocati += gettoni;
+		this.fiches -= fiches;
+		giocati += fiches;
 	}
 
-	/** Il cambio automatico: dieci gettoni nuovi quando si e' rimasti senza. */
+	/** Il cambio automatico: dieci fiches nuove quando si e' rimasti senza. */
 	public boolean cambio() {
 		if (fiches > 0) {
 			return false;
@@ -90,17 +90,17 @@ public final class Giocatore {
 		return true;
 	}
 
-	/** Gettoni messi sul tavolo dall'inizio, piatto compreso. */
+	/** Fiches messe sul tavolo dall'inizio, piatto compreso. */
 	public int giocati() {
 		return giocati;
 	}
 
-	/** Gettoni arrivati dal piatto, dalle puntate avversarie e dai cambi. */
+	/** Fiches arrivate dal piatto, dalle puntate avversarie e dai cambi. */
 	public int incassati() {
 		return incassati;
 	}
 
-	/** Cambi automatici da dieci gettoni. */
+	/** Cambi automatici da dieci fiches. */
 	public int cambi() {
 		return cambi;
 	}
@@ -119,7 +119,7 @@ public final class Giocatore {
 
 	@Override
 	public String toString() {
-		return nome + " (" + fiches + " gettoni)";
+		return nome + " (" + fiches + " fiches)";
 	}
 
 }

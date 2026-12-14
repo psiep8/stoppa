@@ -24,6 +24,9 @@ public final class Stoppone {
 
 	public static final int GIOCATORI = 5;
 
+	/** Quante mosse sono state giocate: distingue un turno dall'altro. */
+	private int mosse;
+
 	public static final int CARTE = 8;
 
 	private final List<Giocatore> giocatori;
@@ -101,6 +104,7 @@ public final class Stoppone {
 		this.richiesto = stato.richiesto();
 		this.ultimoValore = stato.ultimoValore();
 		this.passaggi = stato.passaggi();
+		this.mosse = stato.mosse();
 		this.ultimoGiocatore = stato.ultimoGiocatore();
 		this.finito = stato.finito();
 		this.vincitore = stato.vincitore();
@@ -109,12 +113,17 @@ public final class Stoppone {
 	/** I dati dello Stoppone, per il salvataggio su file. */
 	public record Stato(List<List<Carta>> mani, Set<Integer> eliminati, Map<Integer, Integer> pagamenti,
 			List<Carta> ultime, int turno, int richiesto, int ultimoValore, int passaggi, int ultimoGiocatore,
-			boolean finito, int vincitore) {
+			boolean finito, int vincitore, Integer mosse) {
+
+		/** Come in Mano: nei vecchi salvataggi il campo mosse non esiste. */
+		public Stato {
+			mosse = mosse == null ? 0 : mosse;
+		}
 	}
 
 	public Stato salva() {
 		return new Stato(mani, eliminati, pagamenti, ultime, turno, richiesto, ultimoValore, passaggi,
-				ultimoGiocatore, finito, vincitore);
+				ultimoGiocatore, finito, vincitore, mosse);
 	}
 
 	public static Stoppone da(Stato stato, List<Giocatore> giocatori) {
@@ -131,6 +140,11 @@ public final class Stoppone {
 
 	public boolean finito() {
 		return finito;
+	}
+
+	/** Quante mosse sono state giocate: un turno nuovo e' una firma nuova. */
+	public int mosse() {
+		return mosse;
 	}
 
 	public int vincitore() {
@@ -216,6 +230,7 @@ public final class Stoppone {
 		ultimoValore = corrente;
 		ultimoGiocatore = giocatore;
 		passaggi = 0;
+		this.mosse++;
 		if (mano.isEmpty()) {
 			finisci(giocatore);
 			return;
@@ -248,6 +263,7 @@ public final class Stoppone {
 		if (prossimo < 0) {
 			prossimo = giocatore;
 		}
+		this.mosse++;
 		if (passaggi >= attivi()) {
 			richiesto = 0;
 			passaggi = 0;

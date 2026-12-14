@@ -17,7 +17,7 @@ class LobbyServiceTest {
 	private final SessioniService sessioni = new SessioniService();
 
 	private final LobbyService lobby = new LobbyService(sessioni, new TavoloService(sessioni, evento -> {
-	}), evento -> {
+	}, 45), evento -> {
 	});
 
 	@Test

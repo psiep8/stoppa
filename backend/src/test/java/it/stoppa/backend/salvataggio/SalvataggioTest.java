@@ -59,7 +59,7 @@ class SalvataggioTest {
 	private Impianto impianto(boolean attivo) {
 		SessioniService sessioni = new SessioniService();
 		TavoloService tavolo = new TavoloService(sessioni, evento -> {
-		});
+		}, 45);
 		LobbyService lobby = new LobbyService(sessioni, tavolo, evento -> {
 		});
 		return new Impianto(sessioni, lobby, tavolo, new Salvataggio(file.toString(), attivo, sessioni, lobby, tavolo));
@@ -168,6 +168,40 @@ class SalvataggioTest {
 		assertTrue(stato.toccaATe(), "tocca a me: " + stato.stoppone());
 		return stato.stoppone().apertura() ? impianto.tavolo().giocaStoppone(codice, sessione, 0)
 				: impianto.tavolo().passaStoppone(codice, sessione);
+	}
+
+	@Test
+	void unSalvataggioDellaVersionePrecedenteSiCaricaAncora() throws IOException {
+		Impianto prima = impianto(true);
+		IngressoLobby ingresso = prima.lobby().crea("Peppa");
+		String codice = ingresso.stanza().codice();
+		String sessione = ingresso.sessione();
+		prima.lobby().impostaPosti(codice, 5, sessione);
+		prima.lobby().impostaStoppone(codice, true, sessione);
+		prima.lobby().avvia(codice, sessione);
+
+		StatoTavolo stato = finoAlloStoppone(prima, codice, sessione);
+		stato = giocaStoppone(prima, codice, sessione, stato);
+		assertTrue(prima.salvataggio().salva());
+
+		// Versione precedente: nel file manca il campo delle mosse, in Mano e
+		// nello Stoppone. Al riavvio la partita deve ripartire da li', non da zero.
+		String vecchio = Files.readString(file)
+				.replaceAll(",\"mosse\":\\d+", "")
+				.replaceAll("\"mosse\":\\d+,", "");
+		assertFalse(vecchio.contains("mosse"), "il vecchio formato non ha il campo mosse");
+		Files.writeString(file, vecchio);
+
+		Impianto dopo = impianto(true);
+		dopo.salvataggio().carica();
+
+		assertFalse(Files.exists(cartella.resolve("stato.json.rotto")),
+				"il vecchio salvataggio non deve essere messo da parte");
+		StatoTavolo ripreso = dopo.tavolo().stato(codice, sessione);
+		assertEquals(stato.stoppone(), ripreso.stoppone(), "lo stoppone ripreso deve essere identico");
+		assertTrue(ripreso.toccaATe(), "dopo il riavvio tocca a me");
+		ripreso = giocaStoppone(dopo, codice, sessione, ripreso);
+		assertNotNull(ripreso.stoppone(), "la partita ripresa va avanti");
 	}
 
 	@Test

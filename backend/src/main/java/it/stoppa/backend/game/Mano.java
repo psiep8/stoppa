@@ -76,6 +76,9 @@ public final class Mano {
 
 	private List<Carta> carteVincenti = List.of();
 
+	/** Quante mosse sono state giocate in questa mano: distingue un turno dall'altro. */
+	private int mosse;
+
 	/** Il puntino delle mani a due carte: un gettone a testa in un piatto a parte. */
 	private final int puntino;
 
@@ -128,6 +131,7 @@ public final class Mano {
 		this.dichiarazione = stato.dichiarazione();
 		this.accettato.addAll(stato.accettato());
 		this.bluff = stato.bluff();
+		this.mosse = stato.mosse();
 		this.esito = stato.esito();
 		this.senzaPuntate = stato.senzaPuntate();
 		this.vincitori = List.copyOf(stato.vincitori());
@@ -142,13 +146,21 @@ public final class Mano {
 	public record Stato(int numero, int cartaro, List<List<Carta>> carte, List<Integer> ordine,
 			List<Integer> attivi, Map<Integer, Integer> puntate, List<Integer> ordinePuntate, int indiceTurno,
 			int puntataMassima, Fase fase, int dichiarante, int dichiarazione, List<Integer> accettato, int bluff,
-			String esito, boolean senzaPuntate, List<Integer> vincitori, List<Carta> carteVincenti, int puntino,
+			String esito, Integer mosse, boolean senzaPuntate, List<Integer> vincitori, List<Carta> carteVincenti, int puntino,
 			int vincitorePuntino, int puntiPuntino, List<VocePuntino> vociPuntino) {
+
+		/**
+		 * Nei salvataggi fatti prima del turno a tempo il campo {@code mosse} non
+		 * esiste: parte da zero, cosi' la vecchia partita si carica ancora.
+		 */
+		public Stato {
+			mosse = mosse == null ? 0 : mosse;
+		}
 	}
 
 	public Stato salva() {
 		return new Stato(numero, cartaro, carte, ordine, List.copyOf(attivi), puntate, ordinePuntate, indiceTurno,
-				puntataMassima, fase, dichiarante, dichiarazione, List.copyOf(accettato), bluff, esito, senzaPuntate,
+				puntataMassima, fase, dichiarante, dichiarazione, List.copyOf(accettato), bluff, esito, mosse, senzaPuntate,
 				vincitori, carteVincenti, puntino, vincitorePuntino, puntiPuntino, vociPuntino);
 	}
 
@@ -253,6 +265,11 @@ public final class Mano {
 		return bluff;
 	}
 
+	/** Quante mosse sono state giocate: col numero della mano dice se inizia un turno nuovo. */
+	public int mosse() {
+		return mosse;
+	}
+
 	public int bluffRimasti() {
 		return TETTO_BLUFF - bluff;
 	}
@@ -300,6 +317,7 @@ public final class Mano {
 			throw new IllegalStateException("hai gia' bluffato " + TETTO_BLUFF + " volte: ora devi dire la verita'");
 		}
 		this.dichiarazione = punti;
+		this.mosse++;
 	}
 
 	/**
@@ -342,6 +360,7 @@ public final class Mano {
 		} else {
 			esito = "non-sei-buono";
 		}
+		this.mosse++;
 		vince(vincitore);
 	}
 
@@ -353,6 +372,7 @@ public final class Mano {
 	public void accetta(int giocatore) {
 		verificaRisposta(giocatore);
 		accettato.add(giocatore);
+		this.mosse++;
 		for (int g : attivi) {
 			if (g != dichiarante && !accettato.contains(g)) {
 				return;
@@ -394,6 +414,7 @@ public final class Mano {
 	public void passa() {
 		verificaAperta();
 		int giocatore = giocatoreDiTurno();
+		this.mosse++;
 		attivi.remove(giocatore);
 		if (attivi.isEmpty()) {
 			chiudiSenzaPuntate();
@@ -410,6 +431,7 @@ public final class Mano {
 		int giocatore = giocatoreDiTurno();
 		int dovuto = puntataMassima - puntate.getOrDefault(giocatore, 0);
 		paga(giocatore, dovuto);
+		this.mosse++;
 		avanza();
 	}
 
@@ -430,6 +452,7 @@ public final class Mano {
 		paga(giocatore, gettoni - gia);
 		puntataMassima = gettoni;
 		ordinePuntate.add(giocatore);
+		this.mosse++;
 		avanza();
 	}
 

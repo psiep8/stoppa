@@ -47,6 +47,10 @@ public final class Mazziere {
 	}
 
 	public Distribuzione distribuisci(int giocatori) {
+		return distribuisci(giocatori, OrdineMani.PUNTINO_ULTIMO);
+	}
+
+	public Distribuzione distribuisci(int giocatori, OrdineMani ordine) {
 		validaGiocatori(giocatori);
 
 		List<Carta> mazzo = mazzoCompleto();
@@ -56,7 +60,7 @@ public final class Mazziere {
 		List<Carta> scartate = scarta(mazzo, resto);
 
 		int carteATesta = mazzo.size() / giocatori;
-		List<Integer> tagli = tagli(carteATesta);
+		List<Integer> tagli = tagli(carteATesta, ordine);
 
 		List<ManoDistribuita> mani = new ArrayList<>(tagli.size());
 		int cursore = 0;
@@ -76,6 +80,15 @@ public final class Mazziere {
 	 * 3+3+3+1, 8 diventa 3+3+2, 6 diventa 3+3, 5 diventa 3+2.
 	 */
 	public static List<Integer> tagli(int carteATesta) {
+		return tagli(carteATesta, OrdineMani.PUNTINO_ULTIMO);
+	}
+
+	/**
+	 * Le mani in ordine: da tre in giu', ma la mano da due (il puntino) puo'
+	 * stare per prima, in mezzo o per ultima, come ha scelto il cartaro mentre
+	 * mischiava. Senza una mano da due l'ordine non cambia.
+	 */
+	public static List<Integer> tagli(int carteATesta, OrdineMani ordine) {
 		List<Integer> tagli = new ArrayList<>();
 		int rimaste = carteATesta;
 		while (rimaste > 0) {
@@ -83,6 +96,17 @@ public final class Mazziere {
 			tagli.add(dimensione);
 			rimaste -= dimensione;
 		}
+		if (ordine == null || ordine == OrdineMani.PUNTINO_ULTIMO) {
+			return tagli;
+		}
+		int indiceDue = tagli.indexOf(2);
+		if (indiceDue < 0) {
+			return tagli;
+		}
+		tagli.remove(indiceDue);
+		// In mezzo: dopo la prima mano, con due mani resta la prima.
+		int dove = ordine == OrdineMani.PUNTINO_PRIMA ? 0 : tagli.size() / 2;
+		tagli.add(dove, 2);
 		return tagli;
 	}
 

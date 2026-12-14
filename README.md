@@ -106,6 +106,15 @@ vuoto. Il salvataggio si spegne con `STOPPA_SALVATAGGIO=false` (lo fanno i test)
 Il file vale per il processo: su Render resta finché il servizio gira, ma non passa da
 un deploy all'altro, perché il disco del piano free è temporaneo.
 
+## Turno a tempo
+
+Un umano che non muove entro **45 secondi** non blocca la partita: il server gioca
+per lui e lo scrive nel registro con «tempo scaduto». Nelle puntate passa, nella
+dichiarazione dice il vero (o accetta, se deve rispondere), nello Stoppone passa.
+Il limite si cambia con `STOPPA_TURNO_SECONDI` (`stoppa.turno.secondi`) da 1 a 60;
+oltre 60 non si va. Il tempo riparte solo quando il turno cambia davvero, non a
+ogni richiesta dello stato.
+
 ## Regole
 
 Le regole del tavolo sono in [RULES.md](RULES.md).
