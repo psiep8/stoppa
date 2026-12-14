@@ -1,0 +1,968 @@
+{
+  "base": "http://localhost:8080",
+  "seed": 20261214,
+  "controlli": 579,
+  "problemi": [],
+  "partite": {
+    "4": {
+      "codice": "BSRX",
+      "giocatori": 4,
+      "nomi": [
+        "Sim4",
+        "Bot 1",
+        "Bot 2",
+        "Bot 3"
+      ],
+      "mani_totali": 4,
+      "mani_giocate": 4,
+      "vincitore": "Bot 1",
+      "classifica": [
+        {
+          "posizione": 1,
+          "indice": 1,
+          "nome": "Bot 1",
+          "punteggio": 51,
+          "fiches": 29,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 2,
+          "indice": 0,
+          "nome": "Sim4",
+          "punteggio": 47,
+          "fiches": 7,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 3,
+          "indice": 3,
+          "nome": "Bot 3",
+          "punteggio": 45,
+          "fiches": 2,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 4,
+          "indice": 2,
+          "nome": "Bot 2",
+          "punteggio": 41,
+          "fiches": 2,
+          "debito": 0,
+          "cambi": 0
+        }
+      ],
+      "riepilogo": {
+        "piatto": 0,
+        "piattoIniziale": 4,
+        "numeroMano": 4,
+        "maniTotali": 4,
+        "cartaro": "Bot 3",
+        "finita": true,
+        "giocatori": [
+          {
+            "indice": 0,
+            "nome": "Sim4",
+            "fiches": 7,
+            "debito": 0,
+            "punteggio": 47,
+            "inGioco": true,
+            "puntata": 4,
+            "giocati": 12,
+            "incassati": 9,
+            "cambi": 0
+          },
+          {
+            "indice": 1,
+            "nome": "Bot 1",
+            "fiches": 29,
+            "debito": 0,
+            "punteggio": 51,
+            "inGioco": true,
+            "puntata": 4,
+            "giocati": 9,
+            "incassati": 28,
+            "cambi": 0
+          },
+          {
+            "indice": 2,
+            "nome": "Bot 2",
+            "fiches": 2,
+            "debito": 0,
+            "punteggio": 41,
+            "inGioco": true,
+            "puntata": 4,
+            "giocati": 8,
+            "incassati": 0,
+            "cambi": 0
+          },
+          {
+            "indice": 3,
+            "nome": "Bot 3",
+            "fiches": 2,
+            "debito": 0,
+            "punteggio": 45,
+            "inGioco": false,
+            "puntata": 0,
+            "giocati": 8,
+            "incassati": 0,
+            "cambi": 0
+          }
+        ]
+      },
+      "stoppone": null,
+      "eventi_finali": [
+        "Partita finita · vince Bot 1 con 51 punti",
+        "Mano 4: vince Bot 1",
+        "Bot 1 contesta",
+        "Bot 2 dichiara 12",
+        "Bot 1 vede",
+        "Sim4 vede",
+        "Bot 2 rilancia a 4",
+        "Bot 1 vede",
+        "Sim4 punta 2",
+        "Bot 3 passa",
+        "Mano 4 · cartaro Bot 3",
+        "Mano 3: vince Bot 1"
+      ]
+    },
+    "5": {
+      "codice": "BLXT",
+      "giocatori": 5,
+      "nomi": [
+        "Sim5",
+        "Bot 1",
+        "Bot 2",
+        "Bot 3",
+        "Bot 4"
+      ],
+      "mani_totali": 3,
+      "mani_giocate": 3,
+      "vincitore": "Bot 3",
+      "classifica": [
+        {
+          "posizione": 1,
+          "indice": 3,
+          "nome": "Bot 3",
+          "punteggio": 38,
+          "fiches": 9,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 2,
+          "indice": 1,
+          "nome": "Bot 1",
+          "punteggio": 35,
+          "fiches": 8,
+          "debito": 0,
+          "cambi": 1
+        },
+        {
+          "posizione": 3,
+          "indice": 0,
+          "nome": "Sim5",
+          "punteggio": 55,
+          "fiches": 17,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 4,
+          "indice": 4,
+          "nome": "Bot 4",
+          "punteggio": 54,
+          "fiches": 17,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 5,
+          "indice": 2,
+          "nome": "Bot 2",
+          "punteggio": 51,
+          "fiches": 9,
+          "debito": 0,
+          "cambi": 0
+        }
+      ],
+      "riepilogo": {
+        "piatto": 0,
+        "piattoIniziale": 5,
+        "numeroMano": 3,
+        "maniTotali": 3,
+        "cartaro": "Bot 2",
+        "finita": true,
+        "giocatori": [
+          {
+            "indice": 0,
+            "nome": "Sim5",
+            "fiches": 17,
+            "debito": 0,
+            "punteggio": 55,
+            "inGioco": true,
+            "puntata": 3,
+            "giocati": 14,
+            "incassati": 21,
+            "cambi": 0
+          },
+          {
+            "indice": 1,
+            "nome": "Bot 1",
+            "fiches": 8,
+            "debito": 0,
+            "punteggio": 35,
+            "inGioco": true,
+            "puntata": 3,
+            "giocati": 12,
+            "incassati": 0,
+            "cambi": 1
+          },
+          {
+            "indice": 2,
+            "nome": "Bot 2",
+            "fiches": 9,
+            "debito": 0,
+            "punteggio": 51,
+            "inGioco": true,
+            "puntata": 3,
+            "giocati": 15,
+            "incassati": 14,
+            "cambi": 0
+          },
+          {
+            "indice": 3,
+            "nome": "Bot 3",
+            "fiches": 9,
+            "debito": 0,
+            "punteggio": 38,
+            "inGioco": true,
+            "puntata": 3,
+            "giocati": 8,
+            "incassati": 7,
+            "cambi": 0
+          },
+          {
+            "indice": 4,
+            "nome": "Bot 4",
+            "fiches": 17,
+            "debito": 0,
+            "punteggio": 54,
+            "inGioco": true,
+            "puntata": 3,
+            "giocati": 14,
+            "incassati": 21,
+            "cambi": 0
+          }
+        ]
+      },
+      "stoppone": {
+        "finito": true,
+        "turno": 3,
+        "nomeTurno": "Bot 3",
+        "apertura": true,
+        "richiesto": 0,
+        "toccaATe": false,
+        "tueCarte": [
+          {
+            "seme": "SPADE",
+            "valore": "DUE",
+            "file": "spade-02",
+            "punti": 12
+          },
+          {
+            "seme": "BASTONI",
+            "valore": "ASSO",
+            "file": "bastoni-asso",
+            "punti": 16
+          },
+          {
+            "seme": "BASTONI",
+            "valore": "CAVALLO",
+            "file": "bastoni-cavallo",
+            "punti": 10
+          }
+        ],
+        "ultimeGiocate": [
+          {
+            "seme": "SPADE",
+            "valore": "SETTE",
+            "file": "spade-07",
+            "punti": 21
+          },
+          {
+            "seme": "SPADE",
+            "valore": "FANTE",
+            "file": "spade-fante",
+            "punti": 10
+          },
+          {
+            "seme": "COPPE",
+            "valore": "CAVALLO",
+            "file": "coppe-cavallo",
+            "punti": 10
+          },
+          {
+            "seme": "DENARI",
+            "valore": "RE",
+            "file": "denari-re",
+            "punti": 10
+          },
+          {
+            "seme": "BASTONI",
+            "valore": "RE",
+            "file": "bastoni-re",
+            "punti": 10
+          },
+          {
+            "seme": "BASTONI",
+            "valore": "FANTE",
+            "file": "bastoni-fante",
+            "punti": 10
+          }
+        ],
+        "giocatori": [
+          {
+            "indice": 0,
+            "nome": "Sim5",
+            "rimaste": 3,
+            "eliminato": false
+          },
+          {
+            "indice": 1,
+            "nome": "Bot 1",
+            "rimaste": 2,
+            "eliminato": false
+          },
+          {
+            "indice": 2,
+            "nome": "Bot 2",
+            "rimaste": 4,
+            "eliminato": false
+          },
+          {
+            "indice": 3,
+            "nome": "Bot 3",
+            "rimaste": 0,
+            "eliminato": false
+          },
+          {
+            "indice": 4,
+            "nome": "Bot 4",
+            "rimaste": 3,
+            "eliminato": false
+          }
+        ],
+        "vincitore": "Bot 3",
+        "pagamenti": [
+          {
+            "indice": 0,
+            "nome": "Sim5",
+            "gettoni": 1
+          },
+          {
+            "indice": 1,
+            "nome": "Bot 1",
+            "gettoni": 1
+          },
+          {
+            "indice": 2,
+            "nome": "Bot 2",
+            "gettoni": 2
+          },
+          {
+            "indice": 4,
+            "nome": "Bot 4",
+            "gettoni": 1
+          }
+        ]
+      },
+      "eventi_finali": [
+        "Lo Stoppone · vince Bot 3 con 5 gettoni",
+        "Lo Stoppone · Bot 3 butta 1 carte",
+        "Lo Stoppone · Bot 3 butta 1 carte",
+        "Lo Stoppone · Bot 3 butta 1 carte",
+        "Lo Stoppone · Bot 2 passa",
+        "Lo Stoppone · Bot 1 passa",
+        "Lo Stoppone · Sim5 passa",
+        "Lo Stoppone · Bot 4 butta 1 carte",
+        "Lo Stoppone · Bot 3 butta 1 carte",
+        "Lo Stoppone · Bot 2 passa",
+        "Lo Stoppone · Bot 1 butta 1 carte",
+        "Lo Stoppone · Sim5 butta 4 carte"
+      ]
+    },
+    "6": {
+      "codice": "BCMH",
+      "giocatori": 6,
+      "nomi": [
+        "Sim6",
+        "Bot 1",
+        "Bot 2",
+        "Bot 3",
+        "Bot 4",
+        "Bot 5"
+      ],
+      "mani_totali": 2,
+      "mani_giocate": 2,
+      "vincitore": "Bot 4",
+      "classifica": [
+        {
+          "posizione": 1,
+          "indice": 4,
+          "nome": "Bot 4",
+          "punteggio": 49,
+          "fiches": 34,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 2,
+          "indice": 2,
+          "nome": "Bot 2",
+          "punteggio": 34,
+          "fiches": 12,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 3,
+          "indice": 5,
+          "nome": "Bot 5",
+          "punteggio": 34,
+          "fiches": 2,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 4,
+          "indice": 3,
+          "nome": "Bot 3",
+          "punteggio": 33,
+          "fiches": 5,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 5,
+          "indice": 0,
+          "nome": "Sim6",
+          "punteggio": 31,
+          "fiches": 2,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 6,
+          "indice": 1,
+          "nome": "Bot 1",
+          "punteggio": 31,
+          "fiches": 5,
+          "debito": 0,
+          "cambi": 0
+        }
+      ],
+      "riepilogo": {
+        "piatto": 0,
+        "piattoIniziale": 6,
+        "numeroMano": 2,
+        "maniTotali": 2,
+        "cartaro": "Bot 1",
+        "finita": true,
+        "giocatori": [
+          {
+            "indice": 0,
+            "nome": "Sim6",
+            "fiches": 2,
+            "debito": 0,
+            "punteggio": 31,
+            "inGioco": true,
+            "puntata": 4,
+            "giocati": 8,
+            "incassati": 0,
+            "cambi": 0
+          },
+          {
+            "indice": 1,
+            "nome": "Bot 1",
+            "fiches": 5,
+            "debito": 0,
+            "punteggio": 31,
+            "inGioco": true,
+            "puntata": 4,
+            "giocati": 5,
+            "incassati": 0,
+            "cambi": 0
+          },
+          {
+            "indice": 2,
+            "nome": "Bot 2",
+            "fiches": 12,
+            "debito": 0,
+            "punteggio": 34,
+            "inGioco": true,
+            "puntata": 4,
+            "giocati": 8,
+            "incassati": 10,
+            "cambi": 0
+          },
+          {
+            "indice": 3,
+            "nome": "Bot 3",
+            "fiches": 5,
+            "debito": 0,
+            "punteggio": 33,
+            "inGioco": true,
+            "puntata": 4,
+            "giocati": 5,
+            "incassati": 0,
+            "cambi": 0
+          },
+          {
+            "indice": 4,
+            "nome": "Bot 4",
+            "fiches": 34,
+            "debito": 0,
+            "punteggio": 49,
+            "inGioco": true,
+            "puntata": 4,
+            "giocati": 5,
+            "incassati": 29,
+            "cambi": 0
+          },
+          {
+            "indice": 5,
+            "nome": "Bot 5",
+            "fiches": 2,
+            "debito": 0,
+            "punteggio": 34,
+            "inGioco": true,
+            "puntata": 4,
+            "giocati": 8,
+            "incassati": 0,
+            "cambi": 0
+          }
+        ]
+      },
+      "stoppone": null,
+      "eventi_finali": [
+        "Partita finita · vince Bot 4 con 49 punti",
+        "Mano 2: vince Bot 4",
+        "Bot 1 contesta",
+        "Bot 2 dichiara 19",
+        "Bot 1 vede",
+        "Sim6 vede",
+        "Bot 5 vede",
+        "Bot 4 vede",
+        "Bot 3 vede",
+        "Bot 2 rilancia a 4",
+        "Bot 1 punta 2",
+        "Mano 2 · cartaro Bot 1"
+      ]
+    },
+    "7": {
+      "codice": "UBZF",
+      "giocatori": 7,
+      "nomi": [
+        "Sim7",
+        "Bot 1",
+        "Bot 2",
+        "Bot 3",
+        "Bot 4",
+        "Bot 5",
+        "Bot 6"
+      ],
+      "mani_totali": 2,
+      "mani_giocate": 2,
+      "vincitore": "Sim7",
+      "classifica": [
+        {
+          "posizione": 1,
+          "indice": 0,
+          "nome": "Sim7",
+          "punteggio": 50,
+          "fiches": 13,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 2,
+          "indice": 2,
+          "nome": "Bot 2",
+          "punteggio": 45,
+          "fiches": 10,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 3,
+          "indice": 5,
+          "nome": "Bot 5",
+          "punteggio": 39,
+          "fiches": 5,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 4,
+          "indice": 4,
+          "nome": "Bot 4",
+          "punteggio": 37,
+          "fiches": 10,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 5,
+          "indice": 3,
+          "nome": "Bot 3",
+          "punteggio": 28,
+          "fiches": 6,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 6,
+          "indice": 1,
+          "nome": "Bot 1",
+          "punteggio": 25,
+          "fiches": 6,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 7,
+          "indice": 6,
+          "nome": "Bot 6",
+          "punteggio": 25,
+          "fiches": 20,
+          "debito": 0,
+          "cambi": 0
+        }
+      ],
+      "riepilogo": {
+        "piatto": 0,
+        "piattoIniziale": 7,
+        "numeroMano": 2,
+        "maniTotali": 2,
+        "cartaro": "Bot 1",
+        "finita": true,
+        "giocatori": [
+          {
+            "indice": 0,
+            "nome": "Sim7",
+            "fiches": 13,
+            "debito": 0,
+            "punteggio": 50,
+            "inGioco": false,
+            "puntata": 0,
+            "giocati": 2,
+            "incassati": 5,
+            "cambi": 0
+          },
+          {
+            "indice": 1,
+            "nome": "Bot 1",
+            "fiches": 6,
+            "debito": 0,
+            "punteggio": 25,
+            "inGioco": false,
+            "puntata": 0,
+            "giocati": 4,
+            "incassati": 0,
+            "cambi": 0
+          },
+          {
+            "indice": 2,
+            "nome": "Bot 2",
+            "fiches": 10,
+            "debito": 0,
+            "punteggio": 45,
+            "inGioco": true,
+            "puntata": 5,
+            "giocati": 9,
+            "incassati": 9,
+            "cambi": 0
+          },
+          {
+            "indice": 3,
+            "nome": "Bot 3",
+            "fiches": 6,
+            "debito": 0,
+            "punteggio": 28,
+            "inGioco": false,
+            "puntata": 0,
+            "giocati": 4,
+            "incassati": 0,
+            "cambi": 0
+          },
+          {
+            "indice": 4,
+            "nome": "Bot 4",
+            "fiches": 10,
+            "debito": 0,
+            "punteggio": 37,
+            "inGioco": false,
+            "puntata": 3,
+            "giocati": 7,
+            "incassati": 7,
+            "cambi": 0
+          },
+          {
+            "indice": 5,
+            "nome": "Bot 5",
+            "fiches": 5,
+            "debito": 0,
+            "punteggio": 39,
+            "inGioco": false,
+            "puntata": 3,
+            "giocati": 5,
+            "incassati": 0,
+            "cambi": 0
+          },
+          {
+            "indice": 6,
+            "nome": "Bot 6",
+            "fiches": 20,
+            "debito": 0,
+            "punteggio": 25,
+            "inGioco": true,
+            "puntata": 5,
+            "giocati": 7,
+            "incassati": 17,
+            "cambi": 0
+          }
+        ]
+      },
+      "stoppone": null,
+      "eventi_finali": [
+        "Partita finita · vince Sim7 con 50 punti",
+        "Mano 2: vince Bot 6 · puntino a Bot 4 con 25",
+        "Bot 2 accetta",
+        "Bot 6 dichiara 16",
+        "Bot 5 passa",
+        "Bot 4 passa",
+        "Bot 2 vede",
+        "Sim7 passa",
+        "Bot 6 rilancia a 5",
+        "Bot 5 vede",
+        "Bot 4 vede",
+        "Bot 3 passa"
+      ]
+    },
+    "8": {
+      "codice": "GYDU",
+      "giocatori": 8,
+      "nomi": [
+        "Sim8",
+        "Bot 1",
+        "Bot 2",
+        "Bot 3",
+        "Bot 4",
+        "Bot 5",
+        "Bot 6",
+        "Bot 7"
+      ],
+      "mani_totali": 2,
+      "mani_giocate": 2,
+      "vincitore": "Bot 4",
+      "classifica": [
+        {
+          "posizione": 1,
+          "indice": 4,
+          "nome": "Bot 4",
+          "punteggio": 49,
+          "fiches": 21,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 2,
+          "indice": 6,
+          "nome": "Bot 6",
+          "punteggio": 41,
+          "fiches": 5,
+          "debito": 0,
+          "cambi": 1
+        },
+        {
+          "posizione": 3,
+          "indice": 3,
+          "nome": "Bot 3",
+          "punteggio": 40,
+          "fiches": 5,
+          "debito": 0,
+          "cambi": 1
+        },
+        {
+          "posizione": 4,
+          "indice": 2,
+          "nome": "Bot 2",
+          "punteggio": 31,
+          "fiches": 5,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 5,
+          "indice": 1,
+          "nome": "Bot 1",
+          "punteggio": 28,
+          "fiches": 76,
+          "debito": 0,
+          "cambi": 0
+        },
+        {
+          "posizione": 6,
+          "indice": 5,
+          "nome": "Bot 5",
+          "punteggio": 26,
+          "fiches": 6,
+          "debito": 0,
+          "cambi": 1
+        },
+        {
+          "posizione": 7,
+          "indice": 0,
+          "nome": "Sim8",
+          "punteggio": 25,
+          "fiches": 7,
+          "debito": 0,
+          "cambi": 1
+        },
+        {
+          "posizione": 8,
+          "indice": 7,
+          "nome": "Bot 7",
+          "punteggio": 25,
+          "fiches": 5,
+          "debito": 0,
+          "cambi": 1
+        }
+      ],
+      "riepilogo": {
+        "piatto": 0,
+        "piattoIniziale": 8,
+        "numeroMano": 2,
+        "maniTotali": 2,
+        "cartaro": "Bot 1",
+        "finita": true,
+        "giocatori": [
+          {
+            "indice": 0,
+            "nome": "Sim8",
+            "fiches": 7,
+            "debito": 0,
+            "punteggio": 25,
+            "inGioco": true,
+            "puntata": 10,
+            "giocati": 13,
+            "incassati": 0,
+            "cambi": 1
+          },
+          {
+            "indice": 1,
+            "nome": "Bot 1",
+            "fiches": 76,
+            "debito": 0,
+            "punteggio": 28,
+            "inGioco": true,
+            "puntata": 10,
+            "giocati": 15,
+            "incassati": 81,
+            "cambi": 0
+          },
+          {
+            "indice": 2,
+            "nome": "Bot 2",
+            "fiches": 5,
+            "debito": 0,
+            "punteggio": 31,
+            "inGioco": false,
+            "puntata": 3,
+            "giocati": 5,
+            "incassati": 0,
+            "cambi": 0
+          },
+          {
+            "indice": 3,
+            "nome": "Bot 3",
+            "fiches": 5,
+            "debito": 0,
+            "punteggio": 40,
+            "inGioco": true,
+            "puntata": 10,
+            "giocati": 15,
+            "incassati": 0,
+            "cambi": 1
+          },
+          {
+            "indice": 4,
+            "nome": "Bot 4",
+            "fiches": 21,
+            "debito": 0,
+            "punteggio": 49,
+            "inGioco": true,
+            "puntata": 10,
+            "giocati": 15,
+            "incassati": 26,
+            "cambi": 0
+          },
+          {
+            "indice": 5,
+            "nome": "Bot 5",
+            "fiches": 6,
+            "debito": 0,
+            "punteggio": 26,
+            "inGioco": false,
+            "puntata": 9,
+            "giocati": 14,
+            "incassati": 0,
+            "cambi": 1
+          },
+          {
+            "indice": 6,
+            "nome": "Bot 6",
+            "fiches": 5,
+            "debito": 0,
+            "punteggio": 41,
+            "inGioco": true,
+            "puntata": 10,
+            "giocati": 15,
+            "incassati": 0,
+            "cambi": 1
+          },
+          {
+            "indice": 7,
+            "nome": "Bot 7",
+            "fiches": 5,
+            "debito": 0,
+            "punteggio": 25,
+            "inGioco": true,
+            "puntata": 10,
+            "giocati": 15,
+            "incassati": 0,
+            "cambi": 1
+          }
+        ]
+      },
+      "stoppone": null,
+      "eventi_finali": [
+        "Partita finita · vince Bot 4 con 49 punti",
+        "Mano 2: vince Bot 1 · puntino a Bot 1 con 28",
+        "Bot 1 contesta",
+        "Bot 6 dichiara 23",
+        "Bot 5 passa",
+        "Bot 4 vede",
+        "Bot 3 vede",
+        "Bot 1 vede",
+        "Sim8 vede",
+        "Bot 7 vede",
+        "Bot 6 rilancia a 10",
+        "Bot 5 vede"
+      ]
+    }
+  }
+}
