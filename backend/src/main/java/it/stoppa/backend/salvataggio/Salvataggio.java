@@ -70,20 +70,13 @@ public class Salvataggio {
 		StatoSalvato stato;
 		try {
 			stato = json.readValue(Files.readString(file, StandardCharsets.UTF_8), StatoSalvato.class);
-		}
-		catch (IOException | RuntimeException errore) {
-			log.warn("Salvataggio illeggibile in {}: riparto da vuoto ({})", file, errore.toString());
-			mettiDaParte();
-			return;
-		}
-		try {
 			sessioni.carica(stato.sessioni());
 			lobby.carica(stato.stanze());
 			tavolo.carica(stato.tavoli());
 		}
-		catch (RuntimeException errore) {
+		catch (IOException | RuntimeException errore) {
 			// Meglio una partita in meno che un server che non parte: si riparte da vuoto.
-			log.warn("Salvataggio non applicabile in {}: riparto da vuoto ({})", file, errore.toString());
+			log.warn("Salvataggio non riuscito in {}: riparto da vuoto ({})", file, errore.toString());
 			sessioni.svuota();
 			lobby.svuota();
 			tavolo.svuota();
@@ -94,23 +87,14 @@ public class Salvataggio {
 				stato.stanze().size(), stato.tavoli().size());
 	}
 
-	/** Un ultimo salvataggio quando il server si spegne. */
+	/** Una stanza o un tavolo sono cambiati: si riscrive il file. */
+	@EventListener({ StanzaCambiata.class, StatoTavoloCambiato.class })
+	public void dopoUnCambiamento() {
+		salva();
+	}
+
+	/** Riscrive il file con tutto quello che c'e' adesso; e' anche l'ultimo salvataggio allo spegnimento. */
 	@PreDestroy
-	public synchronized void salvaAllaChiusura() {
-		salva();
-	}
-
-	@EventListener
-	public void dopoUnaStanza(StanzaCambiata evento) {
-		salva();
-	}
-
-	@EventListener
-	public void dopoUnaMossa(StatoTavoloCambiato evento) {
-		salva();
-	}
-
-	/** Riscrive il file con tutto quello che c'e' adesso. */
 	public synchronized boolean salva() {
 		if (!attivo) {
 			return false;
