@@ -57,6 +57,11 @@ export class Tavolo implements OnInit, OnDestroy {
 
   protected readonly quantitaVolte = volteTesto;
 
+  protected readonly stoppone = computed(() => this.stato()?.stoppone ?? null);
+
+  /** Indice della prima carta scelta per la scala dello Stoppone. */
+  protected readonly cartaScelta = signal<number | null>(null);
+
   /** La vista POV: il tavolo davanti e le carte in mano, anche da PC. */
   protected readonly pov = this.vista.pov;
 
@@ -99,6 +104,15 @@ export class Tavolo implements OnInit, OnDestroy {
     const mano = this.stato()?.mano;
     return !!mano && mano.numero >= mano.maniTotali;
   });
+
+  /** Sull'ultima mano con lo Stoppone acceso il pulsante lo fa partire. */
+  protected readonly etichettaProssimaMano = computed(() =>
+    this.ultimaMano()
+      ? this.stato()?.stopponePrevisto
+        ? 'Lo Stoppone'
+        : 'Fine partita'
+      : 'Prossima mano',
+  );
 
   /** Il posto di chi ha vinto la mano: le fiches puntate volano lì. */
   protected readonly vincitoreIndice = computed(() => {
@@ -259,6 +273,50 @@ export class Tavolo implements OnInit, OnDestroy {
     this.vista.alzate.update((alzate) => !alzate);
   }
 
+  protected scegliCartaStoppone(indice: number): void {
+    this.cartaScelta.update((prima) => (prima === indice ? null : indice));
+  }
+
+  protected async giocaStoppone(): Promise<void> {
+    const indice = this.cartaScelta();
+    if (indice === null) {
+      return;
+    }
+    this.cartaScelta.set(null);
+    if (!this.inviaMossa({ tipo: 'stoppone-gioca', indice })) {
+      await this.azione('/stoppone/gioca', { indice });
+    }
+  }
+
+  protected async passaStoppone(): Promise<void> {
+    this.cartaScelta.set(null);
+    if (!this.inviaMossa({ tipo: 'stoppone-passa' })) {
+      await this.azione('/stoppone/passa', {});
+    }
+  }
+
+  protected carteRimanenti(quante: number): string {
+    return quante === 1 ? '1 carta' : `${quante} carte`;
+  }
+
+  /** Le carte rimaste a fine Stoppone, per la tabella finale. */
+  protected carteFinali(indice: number): number {
+    return this.stato()?.stoppone?.giocatori.find((g) => g.indice === indice)?.rimaste ?? 0;
+  }
+
+  /** Il nome del valore richiesto, o l'invito ad aprire. */
+  protected richiestoStoppone(): string {
+    const stoppone = this.stoppone();
+    if (!stoppone) {
+      return '';
+    }
+    if (stoppone.apertura) {
+      return stoppone.toccaATe ? 'Apri tu la scaletta' : 'Scaletta aperta';
+    }
+    const nomi = ['Asso', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Fante', 'Cavallo', 'Re'];
+    return `Serve ${nomi[stoppone.richiesto - 1] ?? ''}`;
+  }
+
   protected async prossimaMano(): Promise<void> {
     if (!this.inviaMossa({ tipo: 'prossima-mano' })) {
       await this.azione('/prossima-mano', {});
@@ -352,6 +410,9 @@ export class Tavolo implements OnInit, OnDestroy {
     const prima = this.precedente;
     this.precedente = nuovo;
     this.stato.set(nuovo);
+    if (nuovo.stoppone?.turno !== prima?.stoppone?.turno) {
+      this.cartaScelta.set(null);
+    }
     if (this.puntata() < nuovo.puntataMinima || this.puntata() > nuovo.puntataMassima) {
       this.puntata.set(nuovo.puntataMinima);
     }

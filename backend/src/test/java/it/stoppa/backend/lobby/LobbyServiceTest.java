@@ -210,6 +210,74 @@ class LobbyServiceTest {
 	}
 
 	@Test
+	void loStopponeSiAccendeSoloInCinque() {
+		IngressoLobby creatore = lobby.crea("Peppa");
+		String codice = creatore.stanza().codice();
+
+		assertFalse(creatore.stanza().stopponeDisponibile());
+		assertThrows(IllegalStateException.class, () -> lobby.impostaStoppone(codice, true, creatore.sessione()));
+
+		lobby.togliPosto(codice, 1, creatore.sessione());
+		StanzaLobby cinque = lobby.impostaStoppone(codice, true, creatore.sessione());
+
+		assertTrue(cinque.stoppone());
+		assertTrue(cinque.stopponeDisponibile());
+		assertEquals(5, cinque.posti().size());
+		assertTrue(lobby.avvia(codice, creatore.sessione()).stopponePrevisto());
+	}
+
+	@Test
+	void togliereUnPostoSpegneLoStoppone() {
+		IngressoLobby creatore = lobby.crea("Peppa");
+		String codice = creatore.stanza().codice();
+		lobby.togliPosto(codice, 1, creatore.sessione());
+		lobby.impostaStoppone(codice, true, creatore.sessione());
+
+		StanzaLobby quattro = lobby.togliPosto(codice, 1, creatore.sessione());
+
+		assertFalse(quattro.stoppone());
+		assertFalse(quattro.stopponeDisponibile());
+	}
+
+	@Test
+	void aggiungereUnPostoSpegneLoStoppone() {
+		IngressoLobby creatore = lobby.crea("Peppa");
+		String codice = creatore.stanza().codice();
+		lobby.togliPosto(codice, 1, creatore.sessione());
+		lobby.impostaStoppone(codice, true, creatore.sessione());
+
+		StanzaLobby sei = lobby.aggiungiBot(codice, creatore.sessione());
+
+		assertFalse(sei.stoppone());
+		assertFalse(sei.stopponeDisponibile());
+		assertFalse(lobby.avvia(codice, creatore.sessione()).stopponePrevisto());
+	}
+
+	@Test
+	void chiEntraSestoSpegneLoStoppone() {
+		IngressoLobby creatore = lobby.crea("Peppa");
+		String codice = creatore.stanza().codice();
+		lobby.togliPosto(codice, 1, creatore.sessione());
+		lobby.impostaStoppone(codice, true, creatore.sessione());
+
+		lobby.entra(codice, "Anna");
+		StanzaLobby sei = lobby.stanza(codice, creatore.sessione());
+
+		assertEquals(6, sei.posti().size());
+		assertFalse(sei.stoppone());
+	}
+
+	@Test
+	void loStopponeNonSiAccendeInQuattro() {
+		IngressoLobby creatore = lobby.crea("Peppa");
+		String codice = creatore.stanza().codice();
+		lobby.togliPosto(codice, 1, creatore.sessione());
+		lobby.togliPosto(codice, 1, creatore.sessione());
+
+		assertThrows(IllegalStateException.class, () -> lobby.impostaStoppone(codice, true, creatore.sessione()));
+	}
+
+	@Test
 	void ilCodiceNonCambiaTraLeChiamate() {
 		IngressoLobby ingresso = lobby.crea("Peppa");
 		List<PostoLobby> posti = lobby.stanza(ingresso.stanza().codice(), ingresso.sessione()).posti();

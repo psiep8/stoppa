@@ -85,6 +85,8 @@ public class LobbyService {
 		String pulito = pulisciNome(nome);
 		Sessione sessione = sessioni.crea(pulito, stanza.codice, false);
 		stanza.posti.add(new Posto(sessione.id(), pulito));
+		// Un sesto posto spegne lo Stoppone: si gioca solo in cinque.
+		spegniStopponeSeNonCinque(stanza);
 		annuncia(stanza);
 		return ingresso(sessione, stanza);
 	}
@@ -105,6 +107,7 @@ public class LobbyService {
 		}
 		int bot = (int) stanza.posti.stream().filter(Posto::bot).count();
 		stanza.posti.add(new Posto(null, "Bot " + (bot + 1)));
+		spegniStopponeSeNonCinque(stanza);
 		annuncia(stanza);
 		return vista(stanza, sessione);
 	}
@@ -121,6 +124,7 @@ public class LobbyService {
 		if (posto.sessioneId != null) {
 			sessioni.rimuovi(posto.sessioneId);
 		}
+		spegniStopponeSeNonCinque(stanza);
 		annuncia(stanza);
 		return vista(stanza, sessione);
 	}
@@ -132,12 +136,28 @@ public class LobbyService {
 		if (stanza.posti.size() < MINIMO_GIOCATORI) {
 			throw new IllegalStateException("servono almeno " + MINIMO_GIOCATORI + " giocatori");
 		}
+		if (stanza.stoppone && stanza.posti.size() != 5) {
+			throw new IllegalStateException("lo stoppone si gioca solo in cinque");
+		}
 		List<PostoTavolo> posti = stanza.posti.stream().map(posto -> new PostoTavolo(posto.sessioneId, posto.nome))
 				.toList();
-		tavolo.crea(stanza.codice, posti);
+		tavolo.crea(stanza.codice, posti, stanza.stoppone);
 		stanza.avviata = true;
 		annuncia(stanza);
 		return tavolo.stato(stanza.codice, sessione.id());
+	}
+
+	/** Accende o spegne lo Stoppone: solo in cinque posti e prima dell'avvio. */
+	public synchronized StanzaLobby impostaStoppone(String codice, boolean acceso, String sessioneId) {
+		Stanza stanza = cerca(codice);
+		Sessione sessione = creatore(stanza, sessioneId);
+		verificaAvviata(stanza);
+		if (acceso && stanza.posti.size() != 5) {
+			throw new IllegalStateException("lo stoppone si gioca solo in cinque");
+		}
+		stanza.stoppone = acceso;
+		annuncia(stanza);
+		return vista(stanza, sessione);
 	}
 
 	/** Chiude o riapre la stanza agli esterni; solo chi l'ha creata puo' farlo. */
@@ -148,6 +168,16 @@ public class LobbyService {
 		stanza.chiusa = chiusa;
 		annuncia(stanza);
 		return vista(stanza, sessione);
+	}
+
+	/**
+	 * Senza cinque posti lo Stoppone non si puo' giocare: si spegne da solo,
+	 * cosi' l'opzione non resta accesa quando i posti cambiano.
+	 */
+	private static void spegniStopponeSeNonCinque(Stanza stanza) {
+		if (stanza.posti.size() != 5) {
+			stanza.stoppone = false;
+		}
 	}
 
 	/** Il socket della stanza manda la vista aggiornata a chi e' collegato. */
@@ -210,7 +240,8 @@ public class LobbyService {
 			}
 		}
 		return new StanzaLobby(stanza.codice, List.copyOf(posti), POSTI_TOTALI, MINIMO_GIOCATORI, stanza.avviata,
-				stanza.chiusa, stanza.pin != null, sessione != null && sessione.creatore(), tuo);
+				stanza.chiusa, stanza.pin != null, sessione != null && sessione.creatore(), tuo, stanza.stoppone,
+				stanza.posti.size() == 5);
 	}
 
 	private Posto posto(Stanza stanza, int indice) {
@@ -269,6 +300,8 @@ public class LobbyService {
 		private boolean avviata;
 
 		private boolean chiusa;
+
+		private boolean stoppone;
 
 		private String pin;
 

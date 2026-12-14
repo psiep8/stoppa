@@ -99,6 +99,19 @@ public class TavoloController {
 		return tavolo.mostraFiches(codice, sessione, richiesta.mostra());
 	}
 
+	@PostMapping("/stoppone/gioca")
+	public StatoTavolo giocaStoppone(@PathVariable String codice,
+			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione,
+			@RequestBody StopponeGiocaRichiesta richiesta) {
+		return tavolo.giocaStoppone(codice, sessione, richiesta.indice());
+	}
+
+	@PostMapping("/stoppone/passa")
+	public StatoTavolo passaStoppone(@PathVariable String codice,
+			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione) {
+		return tavolo.passaStoppone(codice, sessione);
+	}
+
 	@PostMapping("/prossima-mano")
 	public StatoTavolo prossimaMano(@PathVariable String codice,
 			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione) {
@@ -112,6 +125,9 @@ public class TavoloController {
 	}
 
 	public record DichiarazioneRichiesta(int punti) {
+	}
+
+	public record StopponeGiocaRichiesta(int indice) {
 	}
 
 }

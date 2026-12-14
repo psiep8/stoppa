@@ -76,6 +76,8 @@ function stanzaLobby(avviata: boolean): StanzaLobby {
     conPin: false,
     creatore: false,
     tuoIndice: 0,
+    stoppone: false,
+    stopponeDisponibile: false,
   };
 }
 

@@ -79,6 +79,8 @@ function stato(over: Partial<StatoTavolo> = {}, mano: Partial<ManoTavolo> = {}):
     classifica: [],
     creatore: false,
     puoiProssimaMano: false,
+    stopponePrevisto: false,
+    stoppone: null,
   };
   return { ...base, ...over, mano: { ...base.mano, ...mano } };
 }

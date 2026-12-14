@@ -69,6 +69,28 @@ export type ClassificaTavolo = {
   cambi: number;
 };
 
+/** Un giocatore visto durante lo Stoppone: carte rimaste ed eventuale eliminazione. */
+export type GiocatoreStoppone = { indice: number; nome: string; rimaste: number; eliminato: boolean };
+
+/** Quanto paga un giocatore al vincitore dello Stoppone. */
+export type VoceStoppone = { indice: number; nome: string; gettoni: number };
+
+/** Lo Stoppone: scala richiesta, carte in mano e pagamenti. */
+export type StopponeTavolo = {
+  finito: boolean;
+  turno: number;
+  nomeTurno: string;
+  apertura: boolean;
+  /** Valore richiesto 1..10; zero quando si apre da una carta qualsiasi. */
+  richiesto: number;
+  toccaATe: boolean;
+  tueCarte: Carta[];
+  ultimeGiocate: Carta[];
+  giocatori: GiocatoreStoppone[];
+  vincitore: string;
+  pagamenti: VoceStoppone[];
+};
+
 export type StatoTavolo = {
   tuoIndice: number;
   nomeTuo: string;
@@ -91,6 +113,10 @@ export type StatoTavolo = {
   creatore: boolean;
   /** La mano la manda avanti il cartaro o chi crea la lobby. */
   puoiProssimaMano: boolean;
+  /** Lo Stoppone scelto in lobby: parte dopo l'ultima mano. */
+  stopponePrevisto: boolean;
+  /** Lo Stoppone in corso o concluso: null finche' non parte. */
+  stoppone: StopponeTavolo | null;
 };
 
 export type PostoLobby = { indice: number; nome: string; bot: boolean };
@@ -105,6 +131,10 @@ export type StanzaLobby = {
   conPin: boolean;
   creatore: boolean;
   tuoIndice: number;
+  /** Lo Stoppone scelto in lobby. */
+  stoppone: boolean;
+  /** Vero solo con esattamente cinque posti: e' l'unico tavolo valido. */
+  stopponeDisponibile: boolean;
 };
 
 export type IngressoLobby = { sessione: string; stanza: StanzaLobby };

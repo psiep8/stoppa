@@ -35,11 +35,24 @@ public final class Partita {
 
 	private Mano mano;
 
+	/** Lo Stoppone scelto in lobby: si gioca dopo l'ultima mano. */
+	private final boolean stopponePrevisto;
+
+	private Stoppone stoppone;
+
 	private Fase fase = Fase.IN_CORSO;
 
 	public Partita(List<String> nomi, Random random) {
+		this(nomi, random, false);
+	}
+
+	public Partita(List<String> nomi, Random random, boolean stopponePrevisto) {
 		Objects.requireNonNull(nomi, "nomi");
 		Mazziere.validaGiocatori(nomi.size());
+		if (stopponePrevisto && nomi.size() != Stoppone.GIOCATORI) {
+			throw new IllegalArgumentException("lo stoppone si gioca in " + Stoppone.GIOCATORI);
+		}
+		this.stopponePrevisto = stopponePrevisto;
 		this.giocatori = nomi.stream().map(Giocatore::new).toList();
 		this.distribuzione = new Mazziere(random).distribuisci(nomi.size());
 		this.piatto = 0;
@@ -54,6 +67,15 @@ public final class Partita {
 
 	public Mano mano() {
 		return mano;
+	}
+
+	public boolean stopponePrevisto() {
+		return stopponePrevisto;
+	}
+
+	/** Lo Stoppone in corso o concluso: null finche' non parte. */
+	public Stoppone stoppone() {
+		return stoppone;
 	}
 
 	public Distribuzione distribuzione() {
@@ -86,6 +108,17 @@ public final class Partita {
 
 	public boolean finita() {
 		return fase == Fase.FINITA;
+	}
+
+	/** Gioca la scala che parte dalla carta scelta nello Stoppone. */
+	public void giocaStoppone(int giocatore, int indice) {
+		stoppone.gioca(giocatore, indice);
+		dopoAzione();
+	}
+
+	public void passaStoppone(int giocatore) {
+		stoppone.passa(giocatore);
+		dopoAzione();
 	}
 
 	public void passa() {
@@ -126,7 +159,11 @@ public final class Partita {
 			throw new IllegalStateException("la mano " + numeroMano + " e' ancora aperta");
 		}
 		if (numeroMano >= maniTotali()) {
-			finalizza();
+			if (stopponePrevisto) {
+				stoppone = new Stoppone(giocatori, cartaro);
+			} else {
+				finalizza();
+			}
 			return;
 		}
 		numeroMano++;
@@ -136,6 +173,9 @@ public final class Partita {
 
 	/** Classifica per punto finale: chi ha piu' punti, a parita' il primo in ordine di tavolo. */
 	public List<Integer> classifica() {
+		if (stoppone != null && stoppone.finito()) {
+			return stoppone.classifica();
+		}
 		List<Integer> indici = new ArrayList<>();
 		for (int i = 0; i < giocatori.size(); i++) {
 			indici.add(i);
@@ -158,8 +198,15 @@ public final class Partita {
 	}
 
 	private void dopoAzione() {
-		if (mano.chiusa()) {
+		if (stoppone == null && mano.chiusa()) {
 			chiudi();
+		}
+		if (stoppone != null && stoppone.finito() && fase == Fase.IN_CORSO) {
+			fase = Fase.FINITA;
+			if (piatto > 0) {
+				giocatori.get(stoppone.vincitore()).aggiungiFiches(piatto);
+				piatto = 0;
+			}
 		}
 	}
 

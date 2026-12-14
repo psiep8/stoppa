@@ -10,11 +10,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import it.stoppa.backend.game.Carta;
 import it.stoppa.backend.game.Giocatore;
 import it.stoppa.backend.game.Mano;
 import it.stoppa.backend.game.Partita;
 import it.stoppa.backend.game.Punteggio;
 import it.stoppa.backend.game.RiepilogoPartita;
+import it.stoppa.backend.game.Stoppone;
+import it.stoppa.backend.game.Valore;
 import it.stoppa.backend.lobby.Sessione;
 import it.stoppa.backend.lobby.SessioniService;
 
@@ -43,11 +46,15 @@ public class TavoloService {
 	}
 
 	public synchronized void crea(String codice, List<PostoTavolo> posti) {
+		crea(codice, posti, false);
+	}
+
+	public synchronized void crea(String codice, List<PostoTavolo> posti, boolean stoppone) {
 		String stanza = chiave(codice);
 		if (tavoli.containsKey(stanza)) {
 			throw new IllegalStateException("la stanza " + stanza + " ha gia' una partita");
 		}
-		PartitaTavolo tavolo = new PartitaTavolo(stanza, posti);
+		PartitaTavolo tavolo = new PartitaTavolo(stanza, posti, stoppone);
 		tavoli.put(stanza, tavolo);
 		aggiungiEvento(tavolo, "Carte distribuite · " + tavolo.partita.maniTotali() + " mani");
 		giocaBot(tavolo);
@@ -198,6 +205,27 @@ public class TavoloService {
 		return dopoLaMossa(accesso);
 	}
 
+	/** Nel proprio turno si butta una scala che parte dalla carta scelta. */
+	public synchronized StatoTavolo giocaStoppone(String codice, String sessioneId, int indice) {
+		Accesso accesso = accessoStoppone(codice, sessioneId);
+		Partita partita = accesso.tavolo.partita;
+		String nome = partita.giocatori().get(accesso.indice()).nome();
+		int quante = partita.stoppone().carteDi(accesso.indice()).size();
+		partita.giocaStoppone(accesso.indice(), indice);
+		int rimaste = partita.stoppone().carteDi(accesso.indice()).size();
+		aggiungiEvento(accesso.tavolo,
+				"Lo Stoppone · " + nome + " butta " + (quante - rimaste) + " carte");
+		return dopoLaMossa(accesso);
+	}
+
+	public synchronized StatoTavolo passaStoppone(String codice, String sessioneId) {
+		Accesso accesso = accessoStoppone(codice, sessioneId);
+		Partita partita = accesso.tavolo.partita;
+		partita.passaStoppone(accesso.indice());
+		aggiungiEvento(accesso.tavolo, "Lo Stoppone · " + partita.giocatori().get(accesso.indice()).nome() + " passa");
+		return dopoLaMossa(accesso);
+	}
+
 	public synchronized StatoTavolo prossimaMano(String codice, String sessioneId) {
 		Accesso accesso = accedi(codice, sessioneId);
 		Partita partita = accesso.tavolo.partita;
@@ -211,6 +239,20 @@ public class TavoloService {
 			throw new IllegalStateException("la mano " + partita.numeroMano() + " e' ancora aperta");
 		}
 		partita.prossimaMano();
+		if (partita.stoppone() != null) {
+			Stoppone stoppone = partita.stoppone();
+			aggiungiEvento(accesso.tavolo,
+					"Lo Stoppone · apre " + partita.giocatori().get(stoppone.turno()).nome());
+			for (int eliminato : stoppone.eliminati()) {
+				aggiungiEvento(accesso.tavolo, "Lo Stoppone · " + partita.giocatori().get(eliminato).nome()
+						+ " eliminato: tre 2");
+			}
+			giocaBot(accesso.tavolo);
+			if (partita.stoppone().finito()) {
+				aggiungiEvento(accesso.tavolo, esitoStoppone(accesso.tavolo));
+			}
+			return annuncia(accesso);
+		}
 		if (partita.finita()) {
 			Giocatore primo = partita.giocatori().get(partita.classifica().getFirst());
 			aggiungiEvento(accesso.tavolo,
@@ -258,10 +300,20 @@ public class TavoloService {
 	}
 
 	private StatoTavolo dopoLaMossa(Accesso accesso) {
-		if (!accesso.tavolo.partita.mano().chiusa()) {
+		Partita partita = accesso.tavolo.partita;
+		if (partita.stoppone() != null) {
+			if (!partita.stoppone().finito()) {
+				giocaBot(accesso.tavolo);
+			}
+			if (partita.stoppone().finito()) {
+				aggiungiEvento(accesso.tavolo, esitoStoppone(accesso.tavolo));
+			}
+			return annuncia(accesso);
+		}
+		if (!partita.mano().chiusa()) {
 			giocaBot(accesso.tavolo);
 		}
-		if (accesso.tavolo.partita.mano().chiusa()) {
+		if (partita.mano().chiusa()) {
 			aggiungiEvento(accesso.tavolo, esitoMano(accesso.tavolo));
 		}
 		return annuncia(accesso);
@@ -282,6 +334,18 @@ public class TavoloService {
 
 	private static String chiave(String codice) {
 		return codice == null ? "" : codice.toUpperCase(Locale.ROOT);
+	}
+
+	private Accesso accessoStoppone(String codice, String sessioneId) {
+		Accesso accesso = accedi(codice, sessioneId);
+		Partita partita = accesso.tavolo.partita;
+		if (partita.stoppone() == null || partita.stoppone().finito() || partita.finita()) {
+			throw new IllegalStateException("lo stoppone non e' aperto");
+		}
+		if (partita.stoppone().turno() != accesso.indice()) {
+			throw new IllegalStateException("non e' il tuo turno");
+		}
+		return accesso;
 	}
 
 	private Accesso accessoInDichiarazione(String codice, String sessioneId) {
@@ -311,8 +375,17 @@ public class TavoloService {
 
 	private void giocaBot(PartitaTavolo tavolo) {
 		int guardia = 0;
-		while (!tavolo.partita.finita() && !tavolo.partita.mano().chiusa() && guardia++ < 300) {
+		while (!tavolo.partita.finita() && guardia++ < 300) {
+			if (tavolo.partita.stoppone() != null) {
+				if (!stopponeBot(tavolo)) {
+					return;
+				}
+				continue;
+			}
 			Mano mano = tavolo.partita.mano();
+			if (mano.chiusa()) {
+				return;
+			}
 			if (mano.inDichiarazione()) {
 				if (!dichiarazioneBot(tavolo, mano)) {
 					return;
@@ -324,6 +397,78 @@ public class TavoloService {
 			}
 			mossaBot(tavolo, mano.giocatoreDiTurno());
 		}
+	}
+
+	/** I bot giocano lo Stoppone da soli: scelgono la scala piu' lunga. */
+	private boolean stopponeBot(PartitaTavolo tavolo) {
+		Stoppone stoppone = tavolo.partita.stoppone();
+		if (stoppone == null || stoppone.finito()) {
+			return false;
+		}
+		int giocatore = stoppone.turno();
+		if (giocatore < 0 || !tavolo.posti.get(giocatore).bot()) {
+			return false;
+		}
+		String nome = tavolo.partita.giocatori().get(giocatore).nome();
+		int scelta = sceltaStoppone(stoppone, giocatore);
+		if (scelta < 0) {
+			tavolo.partita.passaStoppone(giocatore);
+			aggiungiEvento(tavolo, "Lo Stoppone · " + nome + " passa");
+		} else {
+			int prima = stoppone.carteDi(giocatore).size();
+			tavolo.partita.giocaStoppone(giocatore, scelta);
+			int dopo = tavolo.partita.stoppone().carteDi(giocatore).size();
+			aggiungiEvento(tavolo, "Lo Stoppone · " + nome + " butta " + (prima - dopo) + " carte");
+		}
+		return true;
+	}
+
+	private int sceltaStoppone(Stoppone stoppone, int giocatore) {
+		List<Carta> mano = stoppone.carteDi(giocatore);
+		int migliore = -1;
+		int lunghezza = 0;
+		for (int i = 0; i < mano.size(); i++) {
+			if (!stoppone.ammessa(mano.get(i))) {
+				continue;
+			}
+			int quanti = lunghezzaScala(mano, i);
+			if (quanti > lunghezza) {
+				lunghezza = quanti;
+				migliore = i;
+			}
+		}
+		return migliore;
+	}
+
+	private int lunghezzaScala(List<Carta> mano, int partenza) {
+		int corrente = mano.get(partenza).valore().ordine();
+		int quanti = 1;
+		boolean[] usate = new boolean[mano.size()];
+		usate[partenza] = true;
+		while (corrente < Valore.RE.ordine()) {
+			int trovato = -1;
+			for (int i = 0; i < mano.size(); i++) {
+				if (!usate[i] && mano.get(i).valore().ordine() == corrente + 1) {
+					trovato = i;
+					break;
+				}
+			}
+			if (trovato < 0) {
+				break;
+			}
+			usate[trovato] = true;
+			corrente++;
+			quanti++;
+		}
+		return quanti;
+	}
+
+	private String esitoStoppone(PartitaTavolo tavolo) {
+		Stoppone stoppone = tavolo.partita.stoppone();
+		Giocatore vincitore = tavolo.partita.giocatori().get(stoppone.vincitore());
+		int gettoni = stoppone.pagamenti().values().stream().mapToInt(Integer::intValue).sum();
+		return "Lo Stoppone · vince " + vincitore.nome() + " con " + gettoni
+				+ (gettoni == 1 ? " gettone" : " gettoni");
 	}
 
 	/**
@@ -437,6 +582,29 @@ public class TavoloService {
 					sonoIo ? carte(mano.carteDi(i)) : List.of(), fichesInVista));
 		}
 
+		Stoppone stoppone = partita.stoppone();
+		StopponeTavolo stopponeTavolo = null;
+		if (stoppone != null) {
+			List<StopponeTavolo.GiocatoreStoppone> righe = new ArrayList<>();
+			for (int i = 0; i < partita.giocatori().size(); i++) {
+				righe.add(new StopponeTavolo.GiocatoreStoppone(i, partita.giocatori().get(i).nome(),
+						stoppone.rimaste(i), stoppone.eliminati().contains(i)));
+			}
+			List<StopponeTavolo.VoceStoppone> pagamenti = new ArrayList<>();
+			for (int i = 0; i < partita.giocatori().size(); i++) {
+				int gettoni = stoppone.pagamenti().getOrDefault(i, 0);
+				if (gettoni > 0) {
+					pagamenti.add(new StopponeTavolo.VoceStoppone(i, partita.giocatori().get(i).nome(), gettoni));
+				}
+			}
+			stopponeTavolo = new StopponeTavolo(stoppone.finito(), stoppone.turno(),
+					partita.giocatori().get(stoppone.turno()).nome(), stoppone.apertura(), stoppone.richiesto(),
+					!stoppone.finito() && stoppone.turno() == indice, carte(stoppone.carteDi(indice)),
+					carte(stoppone.ultimeGiocate()), List.copyOf(righe),
+					stoppone.vincitore() >= 0 ? partita.giocatori().get(stoppone.vincitore()).nome() : "",
+					List.copyOf(pagamenti));
+		}
+
 		int puntiVincenti = mano.chiusa() && !mano.senzaPuntate()
 				? Punteggio.calcola(mano.carteVincenti())
 				: 0;
@@ -452,8 +620,10 @@ public class TavoloService {
 				mano.esitoDichiarazione(), mano.bluffRimasti(), mano.puntino(), mano.puntiPuntino(), vincitorePuntino,
 				mano.vociPuntino());
 
-		boolean toccaATe = !partita.finita() && !mano.chiusa() && !mano.inDichiarazione()
-				&& mano.giocatoreDiTurno() == indice;
+		boolean toccaATe = stoppone != null
+				? !stoppone.finito() && stoppone.turno() == indice
+				: !partita.finita() && !mano.chiusa() && !mano.inDichiarazione()
+						&& mano.giocatoreDiTurno() == indice;
 		boolean puoiDichiarare = mano.inDichiarazione() && mano.dichiarazione() == 0 && mano.dichiarante() == indice;
 		boolean puoiRispondere = mano.inDichiarazione() && mano.dichiarazione() > 0 && mano.dichiarante() != indice
 				&& mano.attivi().contains(indice) && !mano.accettato().contains(indice);
@@ -472,7 +642,7 @@ public class TavoloService {
 		return new StatoTavolo(indice, tavolo.posti.get(indice).nome(), giocatori, manoTavolo, toccaATe,
 				partita.finita(), List.copyOf(tavolo.eventi), puntataMinima, Mano.TETTO_PUNTATA,
 				puoiDichiarare, puoiRispondere, puoiContestare, Punteggio.calcola(mano.carteDi(indice)),
-				classifica(partita), creatore, puoiProssimaMano);
+				classifica(partita), creatore, puoiProssimaMano, partita.stopponePrevisto(), stopponeTavolo);
 	}
 
 	/** Classifica di fine partita, nell'ordine ufficiale del motore. */

@@ -65,6 +65,8 @@ const STANZA: StanzaLobby = {
   conPin: false,
   creatore: true,
   tuoIndice: 0,
+  stoppone: false,
+  stopponeDisponibile: false,
 };
 
 const STATO = { tuoIndice: 0, eventi: ['Passi'] } as unknown as StatoTavolo;

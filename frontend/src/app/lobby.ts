@@ -110,6 +110,17 @@ import { IngressoLobby, PostoLobby, StanzaLobby, StatoTavolo, inviaApi } from '.
           <button type="button" class="ghost" (click)="alternaChiusa()" [disabled]="attesa()">
             {{ chiusa() ? 'Riapri la lobby' : 'Chiudi la lobby' }}
           </button>
+          @if (stopponeDisponibile()) {
+            <button
+              type="button"
+              class="ghost"
+              (click)="alternaStoppone()"
+              [disabled]="attesa()"
+              [attr.aria-pressed]="stoppone()"
+            >
+              {{ stoppone() ? 'Lo Stoppone acceso' : 'Lo Stoppone spento' }}
+            </button>
+          }
         }
         @if (stanza()) {
           <span class="conteggio">
@@ -137,6 +148,14 @@ import { IngressoLobby, PostoLobby, StanzaLobby, StatoTavolo, inviaApi } from '.
 
       @if (stanza() && !avviata() && occupati() < minimo()) {
         <p class="nota">Minimo {{ minimo() }} giocatori.</p>
+      }
+
+      @if (stanza() && !avviata() && stopponeDisponibile()) {
+        <p class="nota">
+          Con cinque posti puoi accendere Lo Stoppone: si gioca dopo l'ultima mano.
+        </p>
+      } @else if (stanza() && !avviata() && creatore()) {
+        <p class="nota">Lo Stoppone si gioca solo in cinque: servono esattamente cinque posti.</p>
       }
 
       @if (errore(); as messaggio) {
@@ -607,6 +626,10 @@ export class Lobby implements OnInit, OnDestroy {
 
   protected readonly chiusa = computed(() => this.stanza()?.chiusa ?? false);
 
+  protected readonly stoppone = computed(() => this.stanza()?.stoppone ?? false);
+
+  protected readonly stopponeDisponibile = computed(() => this.stanza()?.stopponeDisponibile ?? false);
+
   protected readonly linkInvito = computed(() => {
     const codice = this.stanza()?.codice;
     return codice ? `${location.origin}${location.pathname}?stanza=${codice}` : '';
@@ -686,6 +709,21 @@ export class Lobby implements OnInit, OnDestroy {
       return;
     }
     void copia.then(() => this.linkCopiato.set(true)).catch(() => this.linkCopiato.set(false));
+  }
+
+  protected alternaStoppone(): void {
+    const codice = this.stanza()?.codice;
+    if (!codice) {
+      return;
+    }
+    void this.eseguiStanza(() =>
+      inviaApi<StanzaLobby>(
+        `/api/lobby/${codice}/stoppone`,
+        'POST',
+        { stoppone: !this.stoppone() },
+        this.sessione(),
+      ),
+    );
   }
 
   protected alternaChiusa(): void {

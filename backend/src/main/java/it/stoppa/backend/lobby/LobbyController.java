@@ -62,6 +62,15 @@ public class LobbyController {
 		return lobby.avvia(codice, sessione);
 	}
 
+	@PostMapping("/{codice}/stoppone")
+	public StanzaLobby stoppone(@PathVariable String codice, @RequestBody StopponeRichiesta richiesta,
+			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione) {
+		return lobby.impostaStoppone(codice, richiesta.stoppone(), sessione);
+	}
+
+	public record StopponeRichiesta(boolean stoppone) {
+	}
+
 	public record CreaRichiesta(String nome, String pin) {
 	}
 

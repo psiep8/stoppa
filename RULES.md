@@ -93,6 +93,29 @@ gettone del puntino è compreso nelle fiches giocate e in quelle vinte.
   riservata a chi crea la stanza), **l'interfaccia no**: il riepilogo non e' ancora
   mostrato nel tavolo.
 
+## Lo Stoppone (opzione, solo in cinque)
+
+Prima di avviare una stanza da **cinque posti** si puo' accendere **Lo
+Stoppone**. Si gioca solo con **cinque partecipanti**: se i posti non sono
+cinque, l'opzione si spegne da sola e la partita parte senza. E' un gioco a parte, con le regole della stoppata ma senza semi:
+si gioca dopo l'ultima mano, con le **otto carte raccolte** da ogni giocatore.
+
+- Parte il **cartaro dell'ultima mano** e si gira in senso orario.
+- Chi apre sceglie una carta qualsiasi. Poi butta **tutte le carte in scala**
+  che ha in mano, una dopo l'altra, senza badare al seme.
+- La scala sale: asso, 2, 3, 4, 5, 6, 7, fante, cavallo, re.
+- Quando la scala si rompe, il turno passa. Il giocatore dopo prova a
+  proseguire dal valore mancante. Se hanno passato tutti, la scala si riapre
+  da chi ha giocato l'ultima carta.
+- Il **re chiude** la scala: chi lo gioca apre subito una scala nuova, da dove
+  vuole.
+- Dopo un **asso** si puo' giocare un altro asso, oltre al due. Vale solo per
+  gli assi.
+- Chi ha **tre 2** e' eliminato.
+- Vince chi resta **senza carte**. Gli altri pagano **un gettone ogni due
+  carte rimaste**, per difetto: con cinque carte si pagano due gettoni.
+- Il gettone del piatto e i gettoni pagati dagli altri vanno al vincitore.
+
 ## Punto finale
 
 Le carte restanti nel piatto vanno a chi ha il punto piu' alto. A parita' di

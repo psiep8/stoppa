@@ -28,11 +28,19 @@ final class PartitaTavolo {
 	/** Chi ha scelto di far vedere le proprie fiches: gli altri le vedono coperte. */
 	final Set<String> fichesInVista = new HashSet<>();
 
+	/** Lo Stoppone scelto in lobby, valido per tutte le partite della stanza. */
+	final boolean stoppone;
+
 	Partita partita;
 
 	PartitaTavolo(String codice, List<PostoTavolo> posti) {
+		this(codice, posti, false);
+	}
+
+	PartitaTavolo(String codice, List<PostoTavolo> posti, boolean stoppone) {
 		this.codice = codice;
 		this.posti = List.copyOf(posti);
+		this.stoppone = stoppone;
 		Set<String> sessioni = new HashSet<>();
 		for (PostoTavolo posto : posti) {
 			if (posto.sessioneId() != null && !sessioni.add(posto.sessioneId())) {
@@ -43,7 +51,7 @@ final class PartitaTavolo {
 	}
 
 	Partita nuovaPartita() {
-		return new Partita(posti.stream().map(PostoTavolo::nome).toList(), random);
+		return new Partita(posti.stream().map(PostoTavolo::nome).toList(), random, stoppone);
 	}
 
 	/** Il posto che appartiene a questa sessione, o un errore: nessun indice dal client. */

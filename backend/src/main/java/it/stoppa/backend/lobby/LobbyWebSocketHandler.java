@@ -107,6 +107,8 @@ public class LobbyWebSocketHandler extends TextWebSocketHandler {
 				case "contesta" -> esegui(socketId, (codice, sessione) -> tavolo.contesta(codice, sessione));
 				case "accetta" -> esegui(socketId, (codice, sessione) -> tavolo.accetta(codice, sessione));
 				case "prossima-mano" -> esegui(socketId, tavolo::prossimaMano);
+				case "stoppone-gioca" -> eseguiStopponeGioca(socketId, messaggio.indice());
+				case "stoppone-passa" -> esegui(socketId, tavolo::passaStoppone);
 				case "nuova-partita" -> esegui(socketId, tavolo::nuovaPartita);
 				case "voce-entra" -> voceEntra(socketId);
 				case "voce-esce" -> voceEsce(socketId);
@@ -175,6 +177,13 @@ public class LobbyWebSocketHandler extends TextWebSocketHandler {
 
 	private void eseguiMostraFiches(String socketId, Boolean mostra) {
 		esegui(socketId, (codice, sessione) -> tavolo.mostraFiches(codice, sessione, Boolean.TRUE.equals(mostra)));
+	}
+
+	private void eseguiStopponeGioca(String socketId, Integer indice) {
+		if (indice == null) {
+			throw new IllegalArgumentException("manca la carta da giocare");
+		}
+		esegui(socketId, (codice, sessione) -> tavolo.giocaStoppone(codice, sessione, indice));
 	}
 
 	private void eseguiPunta(String socketId, Integer gettoni) {
@@ -375,8 +384,8 @@ public class LobbyWebSocketHandler extends TextWebSocketHandler {
 		return eccezione.getMessage() == null ? "richiesta non valida" : eccezione.getMessage();
 	}
 
-	public record Messaggio(String tipo, String codice, String sessione, Integer gettoni, String a, Boolean muto,
-			Boolean mostra, Map<String, Object> dati) {
+	public record Messaggio(String tipo, String codice, String sessione, Integer gettoni, Integer indice, String a,
+			Boolean muto, Boolean mostra, Map<String, Object> dati) {
 	}
 
 	/** Chi ha il microfono acceso: id opaco verso gli altri, socket per parlargli. */
