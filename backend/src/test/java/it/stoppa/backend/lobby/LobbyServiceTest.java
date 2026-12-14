@@ -119,6 +119,7 @@ class LobbyServiceTest {
 
 		assertThrows(IllegalStateException.class, () -> lobby.aggiungiBot(codice, anna.sessione()));
 		assertThrows(IllegalStateException.class, () -> lobby.togliPosto(codice, 1, anna.sessione()));
+		assertThrows(IllegalStateException.class, () -> lobby.impostaPosti(codice, 4, anna.sessione()));
 		assertThrows(IllegalStateException.class, () -> lobby.avvia(codice, anna.sessione()));
 	}
 
@@ -290,6 +291,21 @@ class LobbyServiceTest {
 		List<String> nomi = lobby.stanza(codice, creatore.sessione()).posti().stream().map(PostoLobby::nome)
 				.toList();
 		assertTrue(nomi.containsAll(List.of("Bot 1", "Bot 2", "Bot 3", "Bot 4", "Bot 5")), nomi.toString());
+	}
+
+	@Test
+	void ilBotAggiuntoDopoUnaRimozionePrendeIlNomeLibero() {
+		IngressoLobby creatore = lobby.crea("Peppa");
+		String codice = creatore.stanza().codice();
+		lobby.impostaPosti(codice, 5, creatore.sessione());
+
+		lobby.aggiungiBot(codice, creatore.sessione());
+
+		List<String> nomi = lobby.stanza(codice, creatore.sessione()).posti().stream().map(PostoLobby::nome)
+				.toList();
+		assertEquals(6, nomi.size());
+		assertEquals(6, nomi.stream().distinct().count(), nomi.toString());
+		assertTrue(nomi.contains("Bot 5"), nomi.toString());
 	}
 
 	@Test

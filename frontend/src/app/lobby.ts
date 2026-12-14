@@ -113,6 +113,7 @@ import { IngressoLobby, PostoLobby, StanzaLobby, StatoTavolo, inviaApi } from '.
               (click)="scegliPosti(quanti)"
               [disabled]="attesa() || occupati() === quanti"
               [attr.aria-pressed]="occupati() === quanti"
+              [attr.aria-label]="quanti + ' giocatori'"
             >
               {{ quanti }}
             </button>
@@ -668,8 +669,7 @@ export class Lobby implements OnInit, OnDestroy {
   /** I numeri di posti che si possono scegliere: dal minimo a tutti gli otto. */
   protected readonly sceltePosti = computed(() => {
     const da = this.minimo();
-    const a = this.totali();
-    return Array.from({ length: Math.max(0, a - da + 1) }, (_, i) => da + i);
+    return Array.from({ length: this.totali() - da + 1 }, (_, i) => da + i);
   });
 
   protected readonly mio = computed(() => this.stanza()?.tuoIndice ?? -1);

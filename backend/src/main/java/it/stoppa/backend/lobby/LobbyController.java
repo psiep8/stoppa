@@ -51,9 +51,9 @@ public class LobbyController {
 	}
 
 	@PostMapping("/{codice}/posti")
-	public StanzaLobby posti(@PathVariable String codice, @RequestBody PostiRichiesta richiesta,
+	public StanzaLobby posti(@PathVariable String codice, @RequestBody(required = false) PostiRichiesta richiesta,
 			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione) {
-		return lobby.impostaPosti(codice, richiesta.posti(), sessione);
+		return lobby.impostaPosti(codice, richiesta == null ? 0 : richiesta.posti(), sessione);
 	}
 
 	@DeleteMapping("/{codice}/posti/{indice}")

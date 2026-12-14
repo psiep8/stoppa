@@ -105,8 +105,7 @@ public class LobbyService {
 		if (stanza.posti.size() >= POSTI_TOTALI) {
 			throw new IllegalStateException("il tavolo e' pieno: " + POSTI_TOTALI + " posti");
 		}
-		int bot = (int) stanza.posti.stream().filter(Posto::bot).count();
-		stanza.posti.add(new Posto(null, "Bot " + (bot + 1)));
+		stanza.posti.add(new Posto(null, nomeBotLibero(stanza)));
 		spegniStopponeSeNonCinque(stanza);
 		annuncia(stanza);
 		return vista(stanza, sessione);
@@ -315,14 +314,7 @@ public class LobbyService {
 	private static String nomeBotLibero(Stanza stanza) {
 		for (int i = 1; i <= POSTI_TOTALI; i++) {
 			String nome = "Bot " + i;
-			boolean preso = false;
-			for (Posto posto : stanza.posti) {
-				if (posto.nome.equals(nome)) {
-					preso = true;
-					break;
-				}
-			}
-			if (!preso) {
+			if (stanza.posti.stream().noneMatch(posto -> posto.nome.equals(nome))) {
 				return nome;
 			}
 		}
