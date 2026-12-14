@@ -112,8 +112,13 @@ public class TavoloService {
 				<body>
 				<h1>Riepilogo Stoppata</h1>
 				""");
+		// Con il giro piantato le mani giocate non sono quelle del mazzo.
+		int mani = riepilogo.finita() ? riepilogo.numeroMano() : riepilogo.maniTotali();
+		String quanteMani = riepilogo.finita()
+				? mani + (mani == 1 ? " mano giocata" : " mani giocate")
+				: "mano " + riepilogo.numeroMano() + " di " + riepilogo.maniTotali();
 		html.append("<p class=\"nota\">Stanza <strong>").append(escape(accesso.tavolo.codice))
-				.append("</strong> - ").append(riepilogo.maniTotali()).append(" mani - ")
+				.append("</strong> - ").append(quanteMani).append(" - ")
 				.append(riepilogo.finita() ? "partita conclusa" : "partita in corso").append("</p>");
 		html.append("<p class=\"nota\">Ognuno parte con ").append(Giocatore.FICHES_INIZIALI)
 				.append(" gettoni; il gettone del piatto e' compreso tra le fiches giocate e ogni cambio automatico ne aggiunge altri ")
@@ -255,7 +260,7 @@ public class TavoloService {
 			}
 		}
 		if (partita.finita()) {
-			aggiungiEvento(accesso.tavolo, esitoPartita(partita));
+			aggiungiEsitoPartita(accesso.tavolo, partita);
 		}
 		return annuncia(accesso);
 	}
@@ -288,7 +293,7 @@ public class TavoloService {
 			return annuncia(accesso);
 		}
 		if (partita.finita()) {
-			aggiungiEvento(accesso.tavolo, esitoPartita(partita));
+			aggiungiEsitoPartita(accesso.tavolo, partita);
 			return annuncia(accesso);
 		}
 		aggiungiEvento(accesso.tavolo,
@@ -349,9 +354,20 @@ public class TavoloService {
 		}
 		// Con il giro piantato la partita finisce qui, senza un'altra chiamata.
 		if (partita.finita()) {
-			aggiungiEvento(accesso.tavolo, esitoPartita(partita));
+			aggiungiEsitoPartita(accesso.tavolo, partita);
 		}
 		return annuncia(accesso);
+	}
+
+	/**
+	 * L'esito finale si annuncia una volta sola: chi chiede di nuovo la fine della
+	 * partita non deve ritrovarselo due volte negli eventi.
+	 */
+	private void aggiungiEsitoPartita(PartitaTavolo tavolo, Partita partita) {
+		if (!tavolo.eventi.isEmpty() && tavolo.eventi.getFirst().startsWith("Partita finita")) {
+			return;
+		}
+		aggiungiEvento(tavolo, esitoPartita(partita));
 	}
 
 	private static String esitoPartita(Partita partita) {

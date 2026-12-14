@@ -125,10 +125,8 @@ anche a metà mano.
 - Da quel momento la mano in corso **si chiude con tutti i suoi turni**: chi ha
   aperto il giro gioca per primo e la mano finisce quando ha giocato chi sta
   subito prima di lui nell'ordine del tavolo.
-- Solo dopo la mano la partita finisce. Con lo Stoppone acceso parte lo
-  Stoppone, come sempre dopo l'ultima mano.
-- Senza lo Stoppone la partita chiude da sola a fine mano: non serve premere
-  altro.
+- Solo dopo la mano la partita finisce: senza lo Stoppone si chiude da sola a
+  fine mano, non serve premere altro.
 - Con lo Stoppone acceso il giro non si pianta: la partita finisce dopo lo
   Stoppone, che ha bisogno delle otto carte raccolte.
 

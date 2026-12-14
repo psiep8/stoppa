@@ -811,7 +811,8 @@
   border: 1px solid var(--bordo);
   border-radius: 3px;
   background: var(--foglio, #f6efdf);
-  color: var(--inchiostro, #1c2a22);
+  /* il foglio e' chiaro: il crema del tema scuro qui non si legge */
+  color: #1c2a22;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
 }
 
@@ -827,7 +828,6 @@
   font-family: var(--serif);
   font-size: 1.05rem;
   font-weight: 600;
-  color: #1c2a22;
 }
 
 .scena .info-dati {
@@ -854,7 +854,6 @@
   font-family: var(--serif);
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
-  color: #1c2a22;
 }
 
 .scena .info-nota {

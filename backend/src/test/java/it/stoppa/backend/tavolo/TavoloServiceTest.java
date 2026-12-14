@@ -186,6 +186,40 @@ class TavoloServiceTest {
 	}
 
 	@Test
+	void piantareUnaManoGiaChiusaChiudeLaPartita() {
+		String creatore = sessione("Tu", true);
+		tavolo.crea(CODICE, conBot(creatore));
+		chiudiMano(creatore);
+
+		StatoTavolo piantato = tavolo.piantaGiro(CODICE, creatore);
+
+		assertTrue(piantato.giroPiantato());
+		assertTrue(piantato.finita(), "il giro piantato a mano chiusa chiude la partita");
+		assertEquals(1, piantato.mano().numero());
+		assertEquals(1, eventiFinali(piantato), "l'esito finale si annuncia una volta sola");
+		assertTrue(tavolo.verbale(CODICE, creatore).contains("1 mano giocata"),
+				"il verbale conta le mani giocate, non quelle del mazzo");
+	}
+
+	@Test
+	void laPartitaFinitaNonRipeteLEsitoFinale() {
+		String creatore = sessione("Tu", true);
+		tavolo.crea(CODICE, conBot(creatore));
+		StatoTavolo fine = giocaFinoAllaFine(creatore);
+		assertTrue(fine.finita());
+
+		StatoTavolo ancora = tavolo.prossimaMano(CODICE, creatore);
+
+		assertTrue(ancora.finita());
+		assertEquals(1, eventiFinali(ancora), "la fine della partita non si ripete");
+	}
+
+	/** Quante volte gli eventi annunciano la fine della partita. */
+	private static long eventiFinali(StatoTavolo stato) {
+		return stato.eventi().stream().filter(evento -> evento.startsWith("Partita finita")).count();
+	}
+
+	@Test
 	void unaNuovaPartitaAzzeraIlTavolo() {
 		String creatore = sessione("Tu", true);
 		tavolo.crea(CODICE, conBot(creatore));
