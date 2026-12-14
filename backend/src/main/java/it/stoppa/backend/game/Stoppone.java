@@ -86,6 +86,41 @@ public final class Stoppone {
 		}
 	}
 
+	/** Riprende lo Stoppone dal punto in cui era, senza ridare le carte. */
+	private Stoppone(Stato stato, List<Giocatore> giocatori) {
+		this.giocatori = List.copyOf(giocatori);
+		List<List<Carta>> copie = new ArrayList<>(stato.mani().size());
+		for (List<Carta> mano : stato.mani()) {
+			copie.add(new ArrayList<>(mano));
+		}
+		this.mani = copie;
+		this.eliminati.addAll(stato.eliminati());
+		this.pagamenti.putAll(stato.pagamenti());
+		this.ultime.addAll(stato.ultime());
+		this.turno = stato.turno();
+		this.richiesto = stato.richiesto();
+		this.ultimoValore = stato.ultimoValore();
+		this.passaggi = stato.passaggi();
+		this.ultimoGiocatore = stato.ultimoGiocatore();
+		this.finito = stato.finito();
+		this.vincitore = stato.vincitore();
+	}
+
+	/** I dati dello Stoppone, per il salvataggio su file. */
+	public record Stato(List<List<Carta>> mani, Set<Integer> eliminati, Map<Integer, Integer> pagamenti,
+			List<Carta> ultime, int turno, int richiesto, int ultimoValore, int passaggi, int ultimoGiocatore,
+			boolean finito, int vincitore) {
+	}
+
+	public Stato salva() {
+		return new Stato(mani, eliminati, pagamenti, ultime, turno, richiesto, ultimoValore, passaggi,
+				ultimoGiocatore, finito, vincitore);
+	}
+
+	public static Stoppone da(Stato stato, List<Giocatore> giocatori) {
+		return new Stoppone(stato, giocatori);
+	}
+
 	public int turno() {
 		return turno;
 	}

@@ -64,6 +64,37 @@ public final class Partita {
 		this.mano = nuovaMano();
 	}
 
+	/** Ricostruisce la partita dallo stato salvato, senza distribuire di nuovo. */
+	private Partita(Stato stato) {
+		this.stopponePrevisto = stato.stopponePrevisto();
+		this.giocatori = stato.giocatori().stream().map(Giocatore::da).toList();
+		this.distribuzione = new Distribuzione(stato.distribuzione().mani(), stato.distribuzione().scartate());
+		this.piattoIniziale = stato.piattoIniziale();
+		this.piatto = stato.piatto();
+		this.cartaro = stato.cartaro();
+		this.numeroMano = stato.numeroMano();
+		this.mano = Mano.da(stato.mano(), this.giocatori);
+		this.stoppone = stato.stoppone() == null ? null : Stoppone.da(stato.stoppone(), this.giocatori);
+		this.giroPiantato = stato.giroPiantato();
+		this.fase = stato.fase();
+	}
+
+	/** I dati di una partita, per il salvataggio su file. */
+	public record Stato(List<Giocatore.Stato> giocatori, Distribuzione distribuzione, int piattoIniziale, int piatto,
+			int cartaro, int numeroMano, Mano.Stato mano, boolean stopponePrevisto, Stoppone.Stato stoppone,
+			boolean giroPiantato, Fase fase) {
+	}
+
+	public Stato salva() {
+		return new Stato(giocatori.stream().map(Giocatore::salva).toList(), distribuzione, piattoIniziale, piatto,
+				cartaro, numeroMano, mano.salva(), stopponePrevisto, stoppone == null ? null : stoppone.salva(),
+				giroPiantato, fase);
+	}
+
+	public static Partita da(Stato stato) {
+		return new Partita(stato);
+	}
+
 	public List<Giocatore> giocatori() {
 		return giocatori;
 	}

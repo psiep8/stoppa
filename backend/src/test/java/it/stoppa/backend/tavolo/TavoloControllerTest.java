@@ -15,7 +15,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import it.stoppa.backend.lobby.IngressoLobby;
 import it.stoppa.backend.lobby.LobbyService;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "stoppa.salvataggio.attivo=false")
 class TavoloControllerTest {
 
 	private static final String SESSIONE = "X-Sessione";

@@ -108,6 +108,54 @@ public final class Mano {
 		}
 	}
 
+	/**
+	 * Ricostruisce una mano da uno stato salvato: qui non si paga niente, perche'
+	 * il puntino della mano e' gia' stato pagato prima del salvataggio.
+	 */
+	private Mano(Stato stato, List<Giocatore> giocatori) {
+		this.numero = stato.numero();
+		this.cartaro = stato.cartaro();
+		this.giocatori = List.copyOf(giocatori);
+		this.carte = stato.carte().stream().map(List::copyOf).toList();
+		this.ordine = List.copyOf(stato.ordine());
+		this.attivi.addAll(stato.attivi());
+		this.puntate.putAll(stato.puntate());
+		this.ordinePuntate.addAll(stato.ordinePuntate());
+		this.indiceTurno = stato.indiceTurno();
+		this.puntataMassima = stato.puntataMassima();
+		this.fase = stato.fase();
+		this.dichiarante = stato.dichiarante();
+		this.dichiarazione = stato.dichiarazione();
+		this.accettato.addAll(stato.accettato());
+		this.bluff = stato.bluff();
+		this.esito = stato.esito();
+		this.senzaPuntate = stato.senzaPuntate();
+		this.vincitori = List.copyOf(stato.vincitori());
+		this.carteVincenti = List.copyOf(stato.carteVincenti());
+		this.puntino = stato.puntino();
+		this.vincitorePuntino = stato.vincitorePuntino();
+		this.puntiPuntino = stato.puntiPuntino();
+		this.vociPuntino = List.copyOf(stato.vociPuntino());
+	}
+
+	/** I dati di una mano, per il salvataggio su file. */
+	public record Stato(int numero, int cartaro, List<List<Carta>> carte, List<Integer> ordine,
+			List<Integer> attivi, Map<Integer, Integer> puntate, List<Integer> ordinePuntate, int indiceTurno,
+			int puntataMassima, Fase fase, int dichiarante, int dichiarazione, List<Integer> accettato, int bluff,
+			String esito, boolean senzaPuntate, List<Integer> vincitori, List<Carta> carteVincenti, int puntino,
+			int vincitorePuntino, int puntiPuntino, List<VocePuntino> vociPuntino) {
+	}
+
+	public Stato salva() {
+		return new Stato(numero, cartaro, carte, ordine, List.copyOf(attivi), puntate, ordinePuntate, indiceTurno,
+				puntataMassima, fase, dichiarante, dichiarazione, List.copyOf(accettato), bluff, esito, senzaPuntate,
+				vincitori, carteVincenti, puntino, vincitorePuntino, puntiPuntino, vociPuntino);
+	}
+
+	public static Mano da(Stato stato, List<Giocatore> giocatori) {
+		return new Mano(stato, giocatori);
+	}
+
 	public int numero() {
 		return numero;
 	}

@@ -11,6 +11,8 @@ import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
+import it.stoppa.backend.salvataggio.PostoSalvato;
+import it.stoppa.backend.salvataggio.StanzaSalvata;
 import it.stoppa.backend.tavolo.PostoTavolo;
 import it.stoppa.backend.tavolo.StatoTavolo;
 import it.stoppa.backend.tavolo.TavoloService;
@@ -50,6 +52,31 @@ public class LobbyService {
 		this.sessioni = sessioni;
 		this.tavolo = tavolo;
 		this.eventi = eventi;
+	}
+
+	/** I dati di tutte le stanze, per il salvataggio su file. */
+	public synchronized List<StanzaSalvata> salva() {
+		List<StanzaSalvata> salvate = new ArrayList<>(stanze.size());
+		for (Stanza stanza : stanze.values()) {
+			salvate.add(stanza.salva());
+		}
+		return List.copyOf(salvate);
+	}
+
+	/**
+	 * Rimette le stanze salvate e i loro codici tra quelli gia' usati: dopo un
+	 * riavvio nessuno rientra in una stanza simile con un codice diverso.
+	 */
+	public synchronized void carica(List<StanzaSalvata> salvate) {
+		for (StanzaSalvata salvata : salvate) {
+			stanze.put(salvata.codice(), new Stanza(salvata));
+			codiciUsati.add(salvata.codice());
+		}
+	}
+
+	/** Svuota le stanze: serve quando un salvataggio non si riesce ad applicare. */
+	public synchronized void svuota() {
+		stanze.clear();
 	}
 
 	public synchronized IngressoLobby crea(String nome) {
@@ -353,6 +380,25 @@ public class LobbyService {
 
 		private Stanza(String codice) {
 			this.codice = codice;
+		}
+
+		private Stanza(StanzaSalvata salvata) {
+			this.codice = salvata.codice();
+			for (PostoSalvato posto : salvata.posti()) {
+				this.posti.add(new Posto(posto.sessioneId(), posto.nome()));
+			}
+			this.avviata = salvata.avviata();
+			this.chiusa = salvata.chiusa();
+			this.stoppone = salvata.stoppone();
+			this.pin = salvata.pin();
+		}
+
+		private StanzaSalvata salva() {
+			List<PostoSalvato> salvati = new ArrayList<>(posti.size());
+			for (Posto posto : posti) {
+				salvati.add(new PostoSalvato(posto.sessioneId, posto.nome));
+			}
+			return new StanzaSalvata(codice, List.copyOf(salvati), avviata, chiusa, stoppone, pin);
 		}
 
 	}

@@ -21,3 +21,6 @@ screenshots/
 
 # Stato locale dell IDE
 .openidea/
+
+# Dati locali (stanze, sessioni e tavoli salvati)
+dati/

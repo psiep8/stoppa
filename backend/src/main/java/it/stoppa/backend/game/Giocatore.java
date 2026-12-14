@@ -30,6 +30,27 @@ public final class Giocatore {
 		this.fiches = FICHES_INIZIALI;
 	}
 
+	private Giocatore(Stato stato) {
+		this.nome = Objects.requireNonNull(stato.nome(), "nome");
+		this.fiches = stato.fiches();
+		this.giocati = stato.giocati();
+		this.incassati = stato.incassati();
+		this.cambi = stato.cambi();
+		this.raccolte.addAll(stato.raccolte());
+	}
+
+	/** I dati di un giocatore, per il salvataggio su file. */
+	public record Stato(String nome, int fiches, int giocati, int incassati, int cambi, List<Carta> raccolte) {
+	}
+
+	public Stato salva() {
+		return new Stato(nome, fiches, giocati, incassati, cambi, List.copyOf(raccolte));
+	}
+
+	public static Giocatore da(Stato stato) {
+		return new Giocatore(stato);
+	}
+
 	public String nome() {
 		return nome;
 	}

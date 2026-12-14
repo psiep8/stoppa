@@ -8,6 +8,7 @@ import java.util.Random;
 import java.util.Set;
 
 import it.stoppa.backend.game.Partita;
+import it.stoppa.backend.salvataggio.TavoloSalvato;
 
 /**
  * Una partita per stanza: le carte in gioco, i posti e gli eventi da mostrare.
@@ -48,6 +49,22 @@ final class PartitaTavolo {
 			}
 		}
 		this.partita = nuovaPartita();
+	}
+
+	/** Riprende il tavolo da un salvataggio: stesse carte, stesse puntate, stessi eventi. */
+	PartitaTavolo(TavoloSalvato salvato) {
+		this.codice = salvato.codice();
+		this.posti = List.copyOf(salvato.posti());
+		this.stoppone = salvato.stoppone();
+		this.eventi.addAll(salvato.eventi());
+		this.fichesInVista.addAll(salvato.fichesInVista());
+		this.partita = Partita.da(salvato.partita());
+	}
+
+	/** I dati del tavolo, per il salvataggio su file. */
+	TavoloSalvato salva() {
+		return new TavoloSalvato(codice, posti, List.copyOf(eventi), Set.copyOf(fichesInVista), stoppone,
+				partita.salva());
 	}
 
 	Partita nuovaPartita() {

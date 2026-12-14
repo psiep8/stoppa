@@ -1,0 +1,195 @@
+package it.stoppa.backend.salvataggio;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import it.stoppa.backend.lobby.IngressoLobby;
+import it.stoppa.backend.lobby.LobbyService;
+import it.stoppa.backend.lobby.SessioniService;
+import it.stoppa.backend.tavolo.StatoTavolo;
+import it.stoppa.backend.tavolo.StopponeTavolo;
+import it.stoppa.backend.tavolo.TavoloService;
+
+/**
+ * Il salvataggio su file: una partita ripresa dopo il riavvio deve essere la
+ * stessa, con le stesse carte, gli stessi gettoni e lo stesso registro.
+ */
+class SalvataggioTest {
+
+	private Path cartella;
+
+	private Path file;
+
+	@BeforeEach
+	void prepara() throws IOException {
+		cartella = Files.createTempDirectory("stoppa-salvataggio");
+		file = cartella.resolve("stato.json");
+	}
+
+	@AfterEach
+	void pulisci() throws IOException {
+		if (!Files.exists(cartella)) {
+			return;
+		}
+		try (var percorso = Files.walk(cartella)) {
+			percorso.sorted(Comparator.reverseOrder()).forEach(scarto -> scarto.toFile().delete());
+		}
+	}
+
+	/** Un backend nuovo di zecca, con i suoi servizi e il suo salvataggio. */
+	private record Impianto(SessioniService sessioni, LobbyService lobby, TavoloService tavolo,
+			Salvataggio salvataggio) {
+	}
+
+	private Impianto impianto(boolean attivo) {
+		SessioniService sessioni = new SessioniService();
+		TavoloService tavolo = new TavoloService(sessioni, evento -> {
+		});
+		LobbyService lobby = new LobbyService(sessioni, tavolo, evento -> {
+		});
+		return new Impianto(sessioni, lobby, tavolo, new Salvataggio(file.toString(), attivo, sessioni, lobby, tavolo));
+	}
+
+	@Test
+	void laPartitaContinuaDopoUnRiavvio() {
+		Impianto prima = impianto(true);
+		IngressoLobby ingresso = prima.lobby().crea("Peppa");
+		String codice = ingresso.stanza().codice();
+		String sessione = ingresso.sessione();
+		prima.lobby().impostaPosti(codice, 4, sessione);
+		StatoTavolo avviata = prima.lobby().avvia(codice, sessione);
+		assertTrue(prima.salvataggio().salva());
+		assertTrue(Files.exists(file), "il file del salvataggio deve esistere");
+
+		// Riavvio: servizi nuovi, stesso file.
+		Impianto dopo = impianto(true);
+		dopo.salvataggio().carica();
+
+		assertEquals(prima.lobby().stanza(codice, sessione), dopo.lobby().stanza(codice, sessione),
+				"la stanza deve essere la stessa");
+		StatoTavolo ripresa = dopo.tavolo().stato(codice, sessione);
+		assertEquals(avviata, ripresa, "la partita ripresa deve essere identica");
+		assertTrue(ripresa.toccaATe(), "dopo l'avvio tocca a chi ha creato la stanza");
+
+		StatoTavolo mossa = dopo.tavolo().passa(codice, sessione);
+		assertTrue(mossa.eventi().contains("Peppa passa"), mossa.eventi().toString());
+		assertEquals(ripresa.mano().numero(), mossa.mano().numero(), "passare non cambia la mano");
+	}
+
+	@Test
+	void loStopponeRiprendeConLeStesseCarteEILoStessoTurno() {
+		Impianto prima = impianto(true);
+		IngressoLobby ingresso = prima.lobby().crea("Peppa");
+		String codice = ingresso.stanza().codice();
+		String sessione = ingresso.sessione();
+		prima.lobby().impostaPosti(codice, 5, sessione);
+		prima.lobby().impostaStoppone(codice, true, sessione);
+		prima.lobby().avvia(codice, sessione);
+
+		StatoTavolo stato = finoAlloStoppone(prima, codice, sessione);
+		assertNotNull(stato.stoppone(), "lo stoppone deve essere partito");
+		stato = giocaStoppone(prima, codice, sessione, stato);
+		stato = giocaStoppone(prima, codice, sessione, stato);
+		assertFalse(stato.stoppone().finito(), "lo stoppone deve essere ancora aperto");
+		StopponeTavolo sospeso = stato.stoppone();
+
+		assertTrue(prima.salvataggio().salva());
+
+		Impianto dopo = impianto(true);
+		dopo.salvataggio().carica();
+		StatoTavolo ripreso = dopo.tavolo().stato(codice, sessione);
+		StopponeTavolo ripresoStoppone = ripreso.stoppone();
+		assertEquals(sospeso, ripresoStoppone, "lo stoppone ripreso deve essere identico");
+		assertEquals(sospeso.tueCarte(), ripresoStoppone.tueCarte(), "stesse carte in mano");
+		assertEquals(sospeso.turno(), ripresoStoppone.turno(), "stesso turno");
+		assertEquals(sospeso.nomeTurno(), ripresoStoppone.nomeTurno());
+		assertEquals(sospeso.richiesto(), ripresoStoppone.richiesto(), "stessa scala richiesta");
+		assertEquals(sospeso.pagamenti(), ripresoStoppone.pagamenti(), "stessi pagamenti");
+		assertEquals(sospeso.giocatori().stream().map(StopponeTavolo.GiocatoreStoppone::rimaste).toList(),
+				ripresoStoppone.giocatori().stream().map(StopponeTavolo.GiocatoreStoppone::rimaste).toList(),
+				"stesse carte rimaste a ogni posto");
+
+		// La partita ripresa va avanti fino in fondo, e i pagamenti tornano.
+		for (int passo = 0; passo < 300 && !ripreso.stoppone().finito(); passo++) {
+			assertTrue(ripreso.toccaATe(), "dopo ogni mossa tocca a me o lo stoppone e' finito");
+			ripreso = giocaStoppone(dopo, codice, sessione, ripreso);
+		}
+		assertTrue(ripreso.stoppone().finito(), "lo stoppone deve finire");
+		assertFalse(ripreso.stoppone().vincitore().isBlank(), "ci deve essere un vincitore");
+		assertFalse(ripreso.stoppone().pagamenti().isEmpty(), "chi resta con le carte paga");
+		for (StopponeTavolo.VoceStoppone voce : ripreso.stoppone().pagamenti()) {
+			int rimaste = ripreso.stoppone().giocatori().get(voce.indice()).rimaste();
+			assertEquals(rimaste / 2, voce.gettoni(), "un gettone ogni due carte rimaste a " + voce.nome());
+		}
+	}
+
+	/** Gioca le mani di puntata finche' non parte lo Stoppone. */
+	private StatoTavolo finoAlloStoppone(Impianto impianto, String codice, String sessione) {
+		StatoTavolo stato = impianto.tavolo().stato(codice, sessione);
+		for (int passo = 0; passo < 600; passo++) {
+			if (stato.stoppone() != null) {
+				return stato;
+			}
+			if (stato.puoiDichiarare()) {
+				stato = impianto.tavolo().dichiara(codice, sessione, stato.tuoiPunti());
+			}
+			else if (stato.puoiRispondere()) {
+				stato = stato.puoiContestare() ? impianto.tavolo().contesta(codice, sessione)
+						: impianto.tavolo().accetta(codice, sessione);
+			}
+			else if (stato.mano().chiusa()) {
+				assertTrue(stato.puoiProssimaMano(), "la mano chiusa la manda avanti il cartaro");
+				stato = impianto.tavolo().prossimaMano(codice, sessione);
+			}
+			else if (stato.toccaATe()) {
+				stato = stato.mano().puntataMassima() == 0 ? impianto.tavolo().punta(codice, sessione, 1)
+						: impianto.tavolo().vedo(codice, sessione);
+			}
+			else {
+				fail("nessuna mossa possibile: " + stato);
+			}
+		}
+		fail("lo stoppone non e' mai partito");
+		return null;
+	}
+
+	/** Una mossa dello Stoppone: si apre con la prima carta, altrimenti si passa. */
+	private StatoTavolo giocaStoppone(Impianto impianto, String codice, String sessione, StatoTavolo stato) {
+		assertTrue(stato.toccaATe(), "tocca a me: " + stato.stoppone());
+		return stato.stoppone().apertura() ? impianto.tavolo().giocaStoppone(codice, sessione, 0)
+				: impianto.tavolo().passaStoppone(codice, sessione);
+	}
+
+	@Test
+	void ilFileRottoNonFermaLAvvio() throws IOException {
+		Files.writeString(file, "{ non e' json");
+
+		Impianto impianto = impianto(true);
+		impianto.salvataggio().carica();
+
+		assertTrue(Files.exists(cartella.resolve("stato.json.rotto")), "il file rotto si mette da parte");
+		assertTrue(impianto.lobby().salva().isEmpty(), "si riparte da vuoto");
+	}
+
+	@Test
+	void conIlSalvataggioSpentoNonSiScriveNiente() {
+		Impianto impianto = impianto(false);
+		impianto.lobby().crea("Peppa");
+
+		assertFalse(impianto.salvataggio().salva());
+		assertFalse(Files.exists(file), "spento non deve scrivere");
+	}
+
+}

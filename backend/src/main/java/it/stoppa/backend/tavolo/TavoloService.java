@@ -20,6 +20,7 @@ import it.stoppa.backend.game.Stoppone;
 import it.stoppa.backend.game.Valore;
 import it.stoppa.backend.lobby.Sessione;
 import it.stoppa.backend.lobby.SessioniService;
+import it.stoppa.backend.salvataggio.TavoloSalvato;
 
 /**
  * I tavoli delle stanze: una partita per codice stanza, in memoria.
@@ -61,6 +62,27 @@ public class TavoloService {
 		if (tavolo.partita.mano().chiusa()) {
 			aggiungiEvento(tavolo, esitoMano(tavolo));
 		}
+	}
+
+	/** I dati di tutti i tavoli, per il salvataggio su file. */
+	public synchronized List<TavoloSalvato> salva() {
+		List<TavoloSalvato> salvati = new ArrayList<>(tavoli.size());
+		for (PartitaTavolo tavolo : tavoli.values()) {
+			salvati.add(tavolo.salva());
+		}
+		return List.copyOf(salvati);
+	}
+
+	/** Rimette a tavola le partite salvate: chi rientra trova la sua mano. */
+	public synchronized void carica(List<TavoloSalvato> salvati) {
+		for (TavoloSalvato salvato : salvati) {
+			tavoli.put(salvato.codice(), new PartitaTavolo(salvato));
+		}
+	}
+
+	/** Svuota i tavoli: serve quando un salvataggio non si riesce ad applicare. */
+	public synchronized void svuota() {
+		tavoli.clear();
 	}
 
 	public synchronized StatoTavolo stato(String codice, String sessioneId) {

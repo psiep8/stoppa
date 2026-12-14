@@ -93,6 +93,19 @@ La partita salvata si cancella quando si torna alla home, anche quando è il ser
 dire `motivo: "ricomincia"`. Se lo storage è vietato dal browser si gioca lo stesso, ma
 ricaricare riporta alla home.
 
+## Ripresa dopo un riavvio
+
+Stanze, sessioni e tavoli stanno anche su un file, quindi un riavvio del backend non
+cancella la partita: chi ricarica la pagina ritrova la sua mano.
+
+Il file è `dati/stato.json` (si cambia con `STOPPA_DATI`) e si riscrive a ogni modifica,
+prima su un file temporaneo poi rinominato, così un salvataggio interrotto non lo rompe.
+Se all'avvio il file è illeggibile, il server lo sposta in `stato.json.rotto` e riparte
+vuoto. Il salvataggio si spegne con `STOPPA_SALVATAGGIO=false` (lo fanno i test).
+
+Il file vale per il processo: su Render resta finché il servizio gira, ma non passa da
+un deploy all'altro, perché il disco del piano free è temporaneo.
+
 ## Regole
 
 Le regole del tavolo sono in [RULES.md](RULES.md).
@@ -133,7 +146,7 @@ se tutto torna, e scrive l'esito nel file di uscita.
 
 ### Cosa manca
 
-- **Persistenza**: stanze, sessioni e tavoli vivono in memoria e si perdono al riavvio.
+- **Più istanze**: il salvataggio è un file per processo, quindi il server è uno solo.
 
 ## Grafica
 

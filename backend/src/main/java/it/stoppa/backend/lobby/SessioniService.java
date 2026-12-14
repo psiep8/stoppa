@@ -1,5 +1,6 @@
 package it.stoppa.backend.lobby;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,6 +38,23 @@ public class SessioniService {
 
 	public void rimuovi(String id) {
 		sessioni.remove(id);
+	}
+
+	/** Tutte le sessioni, per il salvataggio su file. */
+	public List<Sessione> tutte() {
+		return List.copyOf(sessioni.values());
+	}
+
+	/** Rimette le sessioni salvate: chi ricarica la pagina resta lo stesso giocatore. */
+	public void carica(List<Sessione> salvate) {
+		for (Sessione sessione : salvate) {
+			sessioni.put(sessione.id(), sessione);
+		}
+	}
+
+	/** Svuota tutto: serve quando un salvataggio non si riesce ad applicare. */
+	public void svuota() {
+		sessioni.clear();
 	}
 
 }
