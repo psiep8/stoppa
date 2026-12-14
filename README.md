@@ -125,6 +125,12 @@ stessa stanza, ognuna con la propria sessione.
 Coperto da test: `cd backend && ./mvnw verify`, `cd frontend && npm run build` e
 `cd frontend && npm test -- --watch=false`.
 
+Simulazione automatica del solo backend (una partita intera per lobby da 4 a 8 posti):
+con il backend acceso lancia `python3 scripts/simula-lobby.py --base http://localhost:8080`;
+`--seed` cambia il mazzo (predefinito `20261214`) e `--out` il file di uscita
+(predefinito `docs/simulazione-lobby.json`). Alla fine stampa `0 problemi su N controlli`
+se tutto torna, e scrive l'esito nel file di uscita.
+
 ### Cosa manca
 
 - **Persistenza**: stanze, sessioni e tavoli vivono in memoria e si perdono al riavvio.
