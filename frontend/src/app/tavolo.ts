@@ -99,11 +99,40 @@ export class Tavolo implements OnInit, OnDestroy {
     () => this.stato()?.giocatori.find((giocatore) => giocatore.diTurno)?.nome ?? '',
   );
 
-  /** L'ultima mano: il pulsante chiude la partita invece di aprirne un'altra. */
+  /**
+   * L'ultima mano: quella del mazzo o quella piantata. Il pulsante chiude la
+   * partita invece di aprirne un'altra.
+   */
   protected readonly ultimaMano = computed(() => {
-    const mano = this.stato()?.mano;
-    return !!mano && mano.numero >= mano.maniTotali;
+    const stato = this.stato();
+    const mano = stato?.mano;
+    return !!mano && (mano.numero >= mano.maniTotali || !!stato?.giroPiantato);
   });
+
+  /** Il pannello con i propri gettoni: si apre quando serve, sempre aggiornato. */
+  protected readonly info = signal(false);
+
+  protected alternaInfo(): void {
+    this.info.update((aperto) => !aperto);
+  }
+
+  /** Quante mani si sono giocate: con il giro piantato non sono quelle del mazzo. */
+  protected maniGiocate(): string {
+    const stato = this.stato();
+    if (!stato) {
+      return '';
+    }
+    const quante = stato.giroPiantato ? stato.mano.numero : stato.mano.maniTotali;
+    return quante === 1 ? '1 mano' : `${quante} mani`;
+  }
+
+  /**
+   * Piantare il giro: chiunque puo' chiederlo, ma la partita non finisce
+   * subito. Si chiude la mano in corso, con tutti i suoi turni, e poi si smette.
+   */
+  protected async piantaGiro(): Promise<void> {
+    await this.azione('/pianta-giro', {});
+  }
 
   /** Sull'ultima mano con lo Stoppone acceso il pulsante lo fa partire. */
   protected readonly etichettaProssimaMano = computed(() =>

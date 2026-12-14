@@ -40,6 +40,9 @@ public final class Partita {
 
 	private Stoppone stoppone;
 
+	/** Il giro e' piantato: si chiude la mano in corso e la partita finisce. */
+	private boolean giroPiantato;
+
 	private Fase fase = Fase.IN_CORSO;
 
 	public Partita(List<String> nomi, Random random) {
@@ -71,6 +74,10 @@ public final class Partita {
 
 	public boolean stopponePrevisto() {
 		return stopponePrevisto;
+	}
+
+	public boolean giroPiantato() {
+		return giroPiantato;
 	}
 
 	/** Lo Stoppone in corso o concluso: null finche' non parte. */
@@ -121,6 +128,20 @@ public final class Partita {
 		dopoAzione();
 	}
 
+	/**
+	 * Piantare il giro: la partita non finisce subito. Si chiude la mano in corso,
+	 * con tutti i turni nell'ordine, e solo dopo arriva la fine.
+	 */
+	public void piantaGiro() {
+		if (fase == Fase.FINITA) {
+			throw new IllegalStateException("la partita e' finita");
+		}
+		if (stopponePrevisto) {
+			throw new IllegalStateException("con lo stoppone la partita finisce dopo lo stoppone");
+		}
+		giroPiantato = true;
+	}
+
 	public void passa() {
 		mano.passa();
 		dopoAzione();
@@ -158,7 +179,8 @@ public final class Partita {
 		if (!mano.chiusa()) {
 			throw new IllegalStateException("la mano " + numeroMano + " e' ancora aperta");
 		}
-		if (numeroMano >= maniTotali()) {
+		// L'ultima mano e' quella piantata: il giro si chiude tutto, poi si smette.
+		if (numeroMano >= maniTotali() || giroPiantato) {
 			if (stopponePrevisto) {
 				stoppone = new Stoppone(giocatori, cartaro);
 			} else {
@@ -200,6 +222,11 @@ public final class Partita {
 	private void dopoAzione() {
 		if (stoppone == null && mano.chiusa()) {
 			chiudi();
+			// Con il giro piantato la partita finisce da sola a fine mano; lo
+			// Stoppone, se previsto, parte con la sua chiamata.
+			if (giroPiantato && !stopponePrevisto) {
+				finalizza();
+			}
 		}
 		if (stoppone != null && stoppone.finito() && fase == Fase.IN_CORSO) {
 			fase = Fase.FINITA;

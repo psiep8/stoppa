@@ -38,6 +38,7 @@ function giocatore(indice: number, nome: string): GiocatoreTavolo {
     numeroCarte: 1,
     carte: indice === 0 ? [SETTE_DENARI] : [],
     fichesInVista: true,
+    cambi: 0,
   };
 }
 
@@ -80,6 +81,7 @@ function stato(over: Partial<StatoTavolo> = {}, mano: Partial<ManoTavolo> = {}):
     creatore: false,
     puoiProssimaMano: false,
     stopponePrevisto: false,
+    giroPiantato: false,
     stoppone: null,
   };
   return { ...base, ...over, mano: { ...base.mano, ...mano } };

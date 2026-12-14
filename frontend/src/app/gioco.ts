@@ -18,6 +18,8 @@ export type GiocatoreTavolo = {
   carte: Carta[];
   /** Falso quando il giocatore tiene le fiches coperte: fiches vale -1. */
   fichesInVista: boolean;
+  /** I cambi automatici: -1 per gli altri se il giocatore tiene coperte le fiches. */
+  cambi: number;
 };
 
 /** Una voce del puntino: i punti detti, o "sei buono" per chi non supera. */
@@ -115,6 +117,8 @@ export type StatoTavolo = {
   puoiProssimaMano: boolean;
   /** Lo Stoppone scelto in lobby: parte dopo l'ultima mano. */
   stopponePrevisto: boolean;
+  /** Il giro e' piantato: la partita finisce quando la mano in corso si chiude. */
+  giroPiantato: boolean;
   /** Lo Stoppone in corso o concluso: null finche' non parte. */
   stoppone: StopponeTavolo | null;
 };

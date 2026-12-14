@@ -3,7 +3,7 @@
     @if (s.finita && s.classifica.length) {
       <section class="finale" role="dialog" aria-label="Partita finita">
         <div class="finale-foglio">
-          <p class="occhiello">Partita finita · {{ s.mano.maniTotali }} mani</p>
+          <p class="occhiello">Partita finita · {{ maniGiocate() }}</p>
           <h2 class="finale-titolo">Vince {{ s.classifica[0].nome }}</h2>
           @if (s.stoppone) {
             <p class="finale-nota">Ha finito le carte allo Stoppone.</p>
@@ -142,6 +142,34 @@
       </section>
     }
 
+    @if (info() && !s.finita) {
+      <section class="info-pannello" aria-label="I tuoi gettoni">
+        <header class="info-testa">
+          <h3>I tuoi gettoni</h3>
+          <button type="button" class="ghost" (click)="alternaInfo()">Chiudi</button>
+        </header>
+        <dl class="info-dati">
+          <div><dt>In mano</dt><dd>{{ io()?.fiches }}</dd></div>
+          <div><dt>Cambi</dt><dd>{{ io()?.cambi }}</dd></div>
+          <div><dt>Debito</dt><dd>{{ io()?.debito }}</dd></div>
+          <div><dt>Sul tavolo</dt><dd>{{ io()?.puntata }}</dd></div>
+        </dl>
+        <p class="info-nota">Aggiornato a ogni mossa.</p>
+        <button
+          type="button"
+          class="ghost"
+          (click)="mostraFiches()"
+          [disabled]="attesa()"
+          [attr.aria-pressed]="io()?.fichesInVista"
+        >
+          {{ io()?.fichesInVista ? 'Gli altri vedono gettoni e cambi: copri' : 'Gli altri non vedono gettoni e cambi: mostra' }}
+        </button>
+        <p class="info-nota">
+          I tuoi gettoni e i cambi li vedi sempre tu. Gli altri li vedono solo se scegli di mostrarli.
+        </p>
+      </section>
+    }
+
     @if (pov()) {
     <div
       class="pov"
@@ -172,6 +200,20 @@
         >
           {{ io()?.fichesInVista ? 'Copri' : 'Mostra' }}
         </button>
+        <button
+          type="button"
+          class="ghost pov-cambia"
+          (click)="alternaInfo()"
+          [attr.aria-pressed]="info()"
+          [attr.aria-label]="info() ? 'Chiudi i tuoi gettoni' : 'Apri i tuoi gettoni'"
+        >
+          Info
+        </button>
+        @if (!s.giroPiantato && !s.finita && !s.stopponePrevisto) {
+          <button type="button" class="ghost pov-cambia" (click)="piantaGiro()" [disabled]="attesa()">
+            Pianta il giro
+          </button>
+        }
       </div>
 
       <div class="pov-tavolo">
@@ -276,6 +318,12 @@
               } @else {
                 {{ turnoNome() }} sta giocando…
               }
+            </p>
+          }
+
+          @if (s.giroPiantato) {
+            <p class="giro-piantato">
+              Giro piantato: si chiude questa mano e poi la partita finisce.
             </p>
           }
 
@@ -485,6 +533,12 @@
             </p>
           }
 
+          @if (s.giroPiantato) {
+            <p class="giro-piantato">
+              Giro piantato: si chiude questa mano e poi la partita finisce.
+            </p>
+          }
+
           <app-puntate
             [giocatori]="s.giocatori"
             [tuoIndice]="s.tuoIndice"
@@ -602,6 +656,19 @@
         >
           {{ io()?.fichesInVista ? 'Copri' : 'Mostra' }}
         </button>
+        <button
+          type="button"
+          class="ghost"
+          (click)="alternaInfo()"
+          [attr.aria-pressed]="info()"
+        >
+          Info
+        </button>
+        @if (!s.giroPiantato && !s.finita && !s.stopponePrevisto) {
+          <button type="button" class="ghost" (click)="piantaGiro()" [disabled]="attesa()">
+            Pianta il giro
+          </button>
+        }
         <button type="button" class="ghost" (click)="esci.emit()">Lobby</button>
       </div>
     </footer>

@@ -6,5 +6,5 @@ public record StatoTavolo(int tuoIndice, String nomeTuo, List<GiocatoreTavolo> g
 		boolean toccaATe, boolean finita, List<String> eventi, int puntataMinima, int puntataMassima,
 		boolean puoiDichiarare, boolean puoiRispondere, boolean puoiContestare, int tuoiPunti,
 		List<ClassificaTavolo> classifica, boolean creatore, boolean puoiProssimaMano,
-		boolean stopponePrevisto, StopponeTavolo stoppone) {
+		boolean stopponePrevisto, StopponeTavolo stoppone, boolean giroPiantato) {
 }

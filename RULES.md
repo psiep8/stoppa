@@ -85,9 +85,10 @@ gettone del puntino è compreso nelle fiches giocate e in quelle vinte.
   vedono solo le carte vincenti di ogni mano.
 - Del vincitore si mostrano **solo le carte che fanno il punto**: se su tre carte
   ne bastano due, la terza resta coperta.
-- I gettoni di tutti sono visibili. Il **pulsante a occhio** per decidere se
-  mostrare i propri **non e' ancora implementato**: oggi i gettoni sono sempre
-  visibili.
+- Ognuno vede **sempre i propri gettoni e i propri cambi** nel pannello **Info**,
+  aggiornato a ogni mossa. Gli altri vedono i gettoni e i cambi di un giocatore
+  solo se lui sceglie di mostrarli: con il pulsante **Mostra/Copri** i gettoni
+  degli altri restano coperti.
 - Chi crea la lobby ha un **riepilogo sempre aggiornato** di gettoni, debiti,
   piatto e punto di ogni giocatore. L'API c'e' (`GET /api/tavolo/{codice}/riepilogo`,
   riservata a chi crea la stanza), **l'interfaccia no**: il riepilogo non e' ancora
@@ -115,6 +116,27 @@ si gioca dopo l'ultima mano, con le **otto carte raccolte** da ogni giocatore.
 - Vince chi resta **senza carte**. Gli altri pagano **un gettone ogni due
   carte rimaste**, per difetto: con cinque carte si pagano due gettoni.
 - Il gettone del piatto e i gettoni pagati dagli altri vanno al vincitore.
+
+## Fine partita e giro piantato
+
+La partita non si ferma a comando: si **pianta il giro**. Chiunque puo' farlo,
+anche a metà mano.
+
+- Da quel momento la mano in corso **si chiude con tutti i suoi turni**: chi ha
+  aperto il giro gioca per primo e la mano finisce quando ha giocato chi sta
+  subito prima di lui nell'ordine del tavolo.
+- Solo dopo la mano la partita finisce. Con lo Stoppone acceso parte lo
+  Stoppone, come sempre dopo l'ultima mano.
+- Senza lo Stoppone la partita chiude da sola a fine mano: non serve premere
+  altro.
+- Con lo Stoppone acceso il giro non si pianta: la partita finisce dopo lo
+  Stoppone, che ha bisogno delle otto carte raccolte.
+
+## Esportazione
+
+Il riepilogo con gettoni, cambi, debiti e punto si esporta **solo a partita
+finita**, dalla schermata finale. Durante la partita non c'e' nessun export: i
+propri gettoni si controllano nel pannello **Info**.
 
 ## Punto finale
 

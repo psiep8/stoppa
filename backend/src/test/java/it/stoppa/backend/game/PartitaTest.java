@@ -1,6 +1,7 @@
 package it.stoppa.backend.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -100,6 +101,67 @@ class PartitaTest {
 		assertTrue(partita.finita());
 		assertEquals(0, partita.piatto());
 		assertEquals(GETTONI_IN_TAVOLO, gettoniInGioco(partita));
+	}
+
+	@Test
+	void conIlGiroPiantatoLaPartitaFinisceDopoLaManoInCorso() {
+		Partita partita = partita();
+		partita.piantaGiro();
+
+		assertTrue(partita.giroPiantato());
+		assertEquals(1, partita.numeroMano());
+
+		for (int i = 0; i < 4; i++) {
+			partita.passa();
+		}
+
+		assertTrue(partita.mano().chiusa());
+		assertTrue(partita.finita());
+		assertEquals(1, partita.numeroMano());
+		assertEquals(0, partita.piatto());
+		assertEquals(GETTONI_IN_TAVOLO, gettoniInGioco(partita));
+	}
+
+	@Test
+	void ilGiroPiantatoNonChiudeLaManoAPezzi() {
+		Partita partita = partita();
+		partita.passa();
+		partita.piantaGiro();
+
+		assertFalse(partita.finita());
+		assertFalse(partita.mano().chiusa());
+
+		for (int i = 0; i < 3; i++) {
+			partita.passa();
+		}
+
+		assertTrue(partita.mano().chiusa());
+		assertTrue(partita.finita());
+	}
+
+	@Test
+	void piantareUnaManoGiaChiusaChiudeLaPartita() {
+		Partita partita = partita();
+		for (int i = 0; i < 4; i++) {
+			partita.passa();
+		}
+
+		assertTrue(partita.mano().chiusa());
+		assertFalse(partita.finita());
+
+		partita.piantaGiro();
+		partita.prossimaMano();
+
+		assertTrue(partita.finita());
+		assertEquals(1, partita.numeroMano());
+	}
+
+	@Test
+	void conLoStopponeIlGiroNonSiPuoPiantare() {
+		Partita partita = new Partita(List.of("A", "B", "C", "D", "E"), new Random(7), true);
+
+		assertThrows(IllegalStateException.class, partita::piantaGiro);
+		assertFalse(partita.giroPiantato());
 	}
 
 	@Test

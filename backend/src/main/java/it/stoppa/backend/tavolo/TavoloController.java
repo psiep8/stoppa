@@ -112,6 +112,12 @@ public class TavoloController {
 		return tavolo.passaStoppone(codice, sessione);
 	}
 
+	@PostMapping("/pianta-giro")
+	public StatoTavolo piantaGiro(@PathVariable String codice,
+			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione) {
+		return tavolo.piantaGiro(codice, sessione);
+	}
+
 	@PostMapping("/prossima-mano")
 	public StatoTavolo prossimaMano(@PathVariable String codice,
 			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione) {

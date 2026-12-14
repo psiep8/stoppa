@@ -226,6 +226,40 @@ public class TavoloService {
 		return dopoLaMossa(accesso);
 	}
 
+	/**
+	 * Piantare il giro: chiunque puo' chiederlo. La mano in corso si chiude con
+	 * tutti i suoi turni e solo dopo la partita finisce, cosi' nessuno resta
+	 * senza l'ultima giocata.
+	 */
+	public synchronized StatoTavolo piantaGiro(String codice, String sessioneId) {
+		Accesso accesso = accedi(codice, sessioneId);
+		Partita partita = accesso.tavolo.partita;
+		if (partita.finita()) {
+			throw new IllegalStateException("la partita e' finita");
+		}
+		boolean eraChiusa = partita.mano().chiusa();
+		if (!partita.giroPiantato()) {
+			partita.piantaGiro();
+			aggiungiEvento(accesso.tavolo, "Giro piantato · si chiude la mano " + partita.numeroMano()
+					+ " e poi la partita finisce");
+		}
+		if (eraChiusa) {
+			// La mano era gia' chiusa: si chiude subito la partita.
+			partita.prossimaMano();
+		} else {
+			// Se il turno e' dei bot la mano va avanti lo stesso, senza aspettare
+			// un'altra mossa di chi e' seduto.
+			giocaBot(accesso.tavolo);
+			if (partita.mano().chiusa()) {
+				aggiungiEvento(accesso.tavolo, esitoMano(accesso.tavolo));
+			}
+		}
+		if (partita.finita()) {
+			aggiungiEvento(accesso.tavolo, esitoPartita(partita));
+		}
+		return annuncia(accesso);
+	}
+
 	public synchronized StatoTavolo prossimaMano(String codice, String sessioneId) {
 		Accesso accesso = accedi(codice, sessioneId);
 		Partita partita = accesso.tavolo.partita;
@@ -254,10 +288,7 @@ public class TavoloService {
 			return annuncia(accesso);
 		}
 		if (partita.finita()) {
-			Giocatore primo = partita.giocatori().get(partita.classifica().getFirst());
-			aggiungiEvento(accesso.tavolo,
-					"Partita finita · vince " + primo.nome() + " con " + primo.punteggio() + " "
-							+ quantitaPunti(primo.punteggio()));
+			aggiungiEvento(accesso.tavolo, esitoPartita(partita));
 			return annuncia(accesso);
 		}
 		aggiungiEvento(accesso.tavolo,
@@ -316,7 +347,17 @@ public class TavoloService {
 		if (partita.mano().chiusa()) {
 			aggiungiEvento(accesso.tavolo, esitoMano(accesso.tavolo));
 		}
+		// Con il giro piantato la partita finisce qui, senza un'altra chiamata.
+		if (partita.finita()) {
+			aggiungiEvento(accesso.tavolo, esitoPartita(partita));
+		}
 		return annuncia(accesso);
+	}
+
+	private static String esitoPartita(Partita partita) {
+		Giocatore primo = partita.giocatori().get(partita.classifica().getFirst());
+		return "Partita finita · vince " + primo.nome() + " con " + primo.punteggio() + " "
+				+ quantitaPunti(primo.punteggio());
 	}
 
 	private Accesso accedi(String codice, String sessioneId) {
@@ -575,11 +616,13 @@ public class TavoloService {
 			// le mie le vedo sempre, gli altri le vedono solo se le mostro.
 			boolean fichesInVista = posto.bot()
 					|| (posto.sessioneId() != null && tavolo.fichesInVista.contains(posto.sessioneId()));
+			// I cambi seguono la stessa scelta delle fiches: chi le copre non li mostra.
 			giocatori.add(new GiocatoreTavolo(i, giocatore.nome(),
 					sonoIo || fichesInVista ? giocatore.fiches() : -1, giocatore.debito(),
 					mano.puntate().getOrDefault(i, 0), mano.attivi().contains(i),
 					!mano.chiusa() && mano.giocatoreDiTurno() == i, posto.bot(), mano.carteDi(i).size(),
-					sonoIo ? carte(mano.carteDi(i)) : List.of(), fichesInVista));
+					sonoIo ? carte(mano.carteDi(i)) : List.of(), fichesInVista,
+					sonoIo || fichesInVista ? giocatore.cambi() : -1));
 		}
 
 		Stoppone stoppone = partita.stoppone();
@@ -642,7 +685,8 @@ public class TavoloService {
 		return new StatoTavolo(indice, tavolo.posti.get(indice).nome(), giocatori, manoTavolo, toccaATe,
 				partita.finita(), List.copyOf(tavolo.eventi), puntataMinima, Mano.TETTO_PUNTATA,
 				puoiDichiarare, puoiRispondere, puoiContestare, Punteggio.calcola(mano.carteDi(indice)),
-				classifica(partita), creatore, puoiProssimaMano, partita.stopponePrevisto(), stopponeTavolo);
+				classifica(partita), creatore, puoiProssimaMano, partita.stopponePrevisto(), stopponeTavolo,
+				partita.giroPiantato());
 	}
 
 	/** Classifica di fine partita, nell'ordine ufficiale del motore. */

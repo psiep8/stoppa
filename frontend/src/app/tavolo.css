@@ -788,3 +788,92 @@
   background: transparent;
   color: #1c2a22;
 }
+
+/* Il giro piantato: un avviso piccolo, sopra le puntate. */
+.scena .giro-piantato {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border-left: 2px solid var(--oro);
+  color: var(--oro-chiaro, #d8a94a);
+  font-size: 0.78rem;
+}
+
+/* Il pannello dei propri gettoni: sopra il tavolo, chiudibile. */
+.scena .info-pannello {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 80;
+  display: grid;
+  gap: 0.6rem;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--bordo);
+  border-radius: 3px;
+  background: var(--foglio, #f6efdf);
+  color: var(--inchiostro, #1c2a22);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+}
+
+.scena .info-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.scena .info-testa h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #1c2a22;
+}
+
+.scena .info-dati {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.scena .info-dati div {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.scena .info-dati dt {
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4a574f;
+}
+
+.scena .info-dati dd {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  color: #1c2a22;
+}
+
+.scena .info-nota {
+  margin: 0;
+  color: #4a574f;
+  font-size: 0.74rem;
+}
+
+.scena .info-pannello .ghost {
+  border: 1px solid rgba(28, 42, 34, 0.45);
+  background: transparent;
+  color: #1c2a22;
+}
+
+@media (max-width: 560px) {
+  .scena .info-pannello {
+    right: 0.6rem;
+    bottom: 0.6rem;
+    left: 0.6rem;
+    width: auto;
+  }
+}
