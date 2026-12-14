@@ -117,14 +117,14 @@ export class Tavolo implements OnInit, OnDestroy {
   }
 
   /** Quante mani si sono giocate: con il giro piantato non sono quelle del mazzo. */
-  protected maniGiocate(): string {
+  protected readonly maniGiocate = computed(() => {
     const stato = this.stato();
     if (!stato) {
       return '';
     }
     const quante = stato.giroPiantato ? stato.mano.numero : stato.mano.maniTotali;
     return quante === 1 ? '1 mano' : `${quante} mani`;
-  }
+  });
 
   /**
    * Piantare il giro: chiunque puo' chiederlo, ma la partita non finisce
