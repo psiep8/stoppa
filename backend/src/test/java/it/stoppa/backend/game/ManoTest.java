@@ -56,7 +56,12 @@ class ManoTest {
 
 	@Test
 	void chiRestaSoloPrendeLaPuntataSenzaConfronto() {
-		Mano mano = mano();
+		Mano mano = new Mano(2, 3, giocatori, List.of(
+				List.of(new Carta(Seme.DENARI, Valore.SETTE), new Carta(Seme.DENARI, Valore.SEI),
+						new Carta(Seme.DENARI, Valore.ASSO)),
+				List.of(new Carta(Seme.COPPE, Valore.RE), new Carta(Seme.COPPE, Valore.CINQUE)),
+				List.of(new Carta(Seme.SPADE, Valore.CINQUE)),
+				List.of(new Carta(Seme.BASTONI, Valore.QUATTRO))));
 		mano.punta(3);
 		mano.passa();
 		mano.passa();
@@ -70,7 +75,7 @@ class ManoTest {
 
 	@Test
 	void delVincitoreSiMostranoSoloLeCarteCheFannoIlPunto() {
-		Mano mano = new Mano(1, 0, giocatori, List.of(
+		Mano mano = new Mano(2, 3, giocatori, List.of(
 				List.of(new Carta(Seme.DENARI, Valore.SETTE), new Carta(Seme.DENARI, Valore.SEI),
 						new Carta(Seme.COPPE, Valore.RE)),
 				List.of(new Carta(Seme.COPPE, Valore.CINQUE)),
@@ -88,6 +93,7 @@ class ManoTest {
 
 	@Test
 	void quandoTuttiPareggianoSiApreLaDichiarazione() {
+		// Il giro e' B, C, D, A: punta B (25), vedono C, D, A. B dichiara 20, contestato da A (55).
 		Mano mano = mano();
 		mano.punta(3);
 		mano.vedo();
@@ -98,7 +104,7 @@ class ManoTest {
 		assertFalse(mano.chiusa());
 
 		mano.dichiara(mano.dichiarante(), 20);
-		mano.contesta((mano.dichiarante() + 1) % 4);
+		mano.contesta(0);
 
 		assertTrue(mano.chiusa());
 		assertEquals(12, mano.totalePuntate());
@@ -118,7 +124,7 @@ class ManoTest {
 
 	@Test
 	void aParitaDiPuntoVinceChiHaPuntatoPerPrimo() {
-		Mano mano = new Mano(1, 0, giocatori, List.of(
+		Mano mano = new Mano(2, 3, giocatori, List.of(
 				List.of(new Carta(Seme.DENARI, Valore.SETTE)),
 				List.of(new Carta(Seme.COPPE, Valore.SETTE)),
 				List.of(new Carta(Seme.SPADE, Valore.QUATTRO)),
@@ -201,6 +207,19 @@ class ManoTest {
 		assertEquals("buono", mano.esitoDichiarazione());
 	}
 
+	private static void parlaPuntino(Mano mano) {
+		int guardia = 0;
+		while (!mano.chiusa() && guardia++ < 12) {
+			int giocatore = mano.parlantePuntino();
+			int suoi = Punteggio.calcola(mano.carteDi(giocatore));
+			if (mano.vociPuntino().isEmpty() || suoi > mano.migliorePuntino()) {
+				mano.dichiara(giocatore, suoi);
+			} else {
+				mano.accetta(giocatore);
+			}
+		}
+	}
+
 	private static void accettanoTutti(Mano mano) {
 		for (int giocatore : mano.attivi()) {
 			if (giocatore != mano.dichiarante()) {
@@ -211,7 +230,9 @@ class ManoTest {
 
 	@Test
 	void chiBluffaAlDiSottoDelPuntoAltroVieneSmentito() {
-		Mano mano = new Mano(1, 0, giocatori, List.of(
+		// Cartaro B (1): il giro e' C, D, A, B. Punta C (vero 14) e dichiara 20 (bluff),
+		// contesta B con 21 e vince.
+		Mano mano = new Mano(1, 1, giocatori, List.of(
 				List.of(new Carta(Seme.DENARI, Valore.DUE)),
 				List.of(new Carta(Seme.COPPE, Valore.SETTE)),
 				List.of(new Carta(Seme.SPADE, Valore.QUATTRO)),
@@ -237,10 +258,11 @@ class ManoTest {
 		mano.vedo();
 		mano.vedo();
 
+		// Il giro e' B, C, D, A: dichiara B, C accetta senza contestare.
 		mano.dichiara(mano.dichiarante(), 20);
-		// B ha venticinque punti: senza la regola potrebbe contestare
-		mano.accetta(1);
-		IllegalStateException errore = assertThrows(IllegalStateException.class, () -> mano.contesta(1));
+		// C accetta per primo, anche se con 14 punti non potrebbe contestare
+		mano.accetta(2);
+		IllegalStateException errore = assertThrows(IllegalStateException.class, () -> mano.contesta(2));
 
 		assertTrue(errore.getMessage().contains("accettato"), errore.getMessage());
 		assertFalse(mano.chiusa());
@@ -262,7 +284,7 @@ class ManoTest {
 	}
 
 	@Test
-	void unGettoneGiaPuntatoVaAlSingolare() {
+	void unaFicheGiaPuntataVaAlSingolare() {
 		Mano mano = mano();
 		mano.punta(1);
 		mano.punta(2);
@@ -271,8 +293,22 @@ class ManoTest {
 
 		IllegalArgumentException errore = assertThrows(IllegalArgumentException.class, () -> mano.punta(1));
 
-		assertTrue(errore.getMessage().contains("1 gettone"), errore.getMessage());
-		assertFalse(errore.getMessage().contains("1 gettoni"), errore.getMessage());
+		assertTrue(errore.getMessage().contains("1 fiche"), errore.getMessage());
+		assertFalse(errore.getMessage().contains("1 fiches"), errore.getMessage());
+	}
+
+	@Test
+	void ilCartaroParlaPerUltimoComeRicevePerUltimo() {
+		Mano mano = new Mano(1, 0, giocatori, List.of(
+				List.of(new Carta(Seme.DENARI, Valore.DUE), new Carta(Seme.DENARI, Valore.TRE)),
+				List.of(new Carta(Seme.COPPE, Valore.SETTE), new Carta(Seme.SPADE, Valore.DUE)),
+				List.of(new Carta(Seme.DENARI, Valore.SEI), new Carta(Seme.DENARI, Valore.CINQUE)),
+				List.of(new Carta(Seme.SPADE, Valore.QUATTRO), new Carta(Seme.BASTONI, Valore.RE))));
+
+		assertEquals(1, mano.parlantePuntino(), "il primo a parlare non e' il cartaro");
+		parlaPuntino(mano);
+		assertEquals(1, mano.vociPuntino().getFirst().giocatore());
+		assertEquals(0, mano.vociPuntino().getLast().giocatore(), "il cartaro parla per ultimo");
 	}
 
 	@Test
@@ -299,19 +335,21 @@ class ManoTest {
 	}
 
 	@Test
-	void siPuoPuntareADebitoEIlCambioCopreLaMancanza() {
+			void siPuoPuntareADebitoEIlCambioCopreLaMancanza() {
 		Mano mano = mano();
-		a.scalaFiches(6);
-		assertEquals(4, a.fiches());
+		// Il giro e' B, C, D, A: punta B per primo.
+		b.scalaFiches(6);
+		assertEquals(4, b.fiches());
 
 		mano.punta(10);
-		assertEquals(-6, a.fiches());
-		assertEquals(6, a.debito());
+		assertEquals(-6, b.fiches());
+		assertEquals(6, b.debito());
 
-		assertTrue(a.cambio());
-		assertEquals(4, a.fiches());
-		assertFalse(a.cambio());
+		assertTrue(b.cambio());
+		assertEquals(4, b.fiches());
+		assertFalse(b.cambio());
 	}
+
 
 	@Test
 	void ilPuntinoSiPagaNelleManiADueCarte() {
@@ -326,16 +364,16 @@ class ManoTest {
 		assertEquals(9, b.fiches());
 		assertEquals(9, c.fiches());
 		assertEquals(9, d.fiches());
+		assertTrue(mano.inDichiarazione(), "il puntino nasce in dichiarazione, senza puntate");
+		assertThrows(IllegalStateException.class, () -> mano.punta(1));
+		assertThrows(IllegalStateException.class, mano::passa);
 
-		for (int i = 0; i < 4; i++) {
-			mano.passa();
-		}
+		parlaPuntino(mano);
 
 		assertTrue(mano.chiusa());
-		assertEquals(0, mano.vincitorePuntino());
-		assertEquals(39, mano.puntiPuntino());
-		assertEquals(13, a.fiches());
-		assertEquals(9, b.fiches());
+		// Giro B, C, D, A (21, 16, 14, 39): vince A, ultimo, con 39.
+		assertEquals(0, mano.vincitorePuntino(), "4 giocatori, cartaro A: il giro e' B, C, D, A");
+		assertEquals(13, a.fiches(), "9 pagate - 1 puntino + 4 vinte");
 	}
 
 	@Test
@@ -346,17 +384,38 @@ class ManoTest {
 				List.of(new Carta(Seme.DENARI, Valore.SEI), new Carta(Seme.DENARI, Valore.CINQUE)),
 				List.of(new Carta(Seme.SPADE, Valore.QUATTRO), new Carta(Seme.BASTONI, Valore.RE))));
 
-		for (int i = 0; i < 4; i++) {
-			mano.passa();
-		}
+		parlaPuntino(mano);
 
 		assertEquals(
-				List.of(new VocePuntino(0, 13, false), new VocePuntino(1, 21, false),
-						new VocePuntino(2, 33, false), new VocePuntino(3, 0, true)),
+				List.of(new VocePuntino(1, 21, false), new VocePuntino(2, 33, false),
+						new VocePuntino(3, 0, true), new VocePuntino(0, 0, true)),
 				mano.vociPuntino());
 		assertEquals(2, mano.vincitorePuntino());
 		assertEquals(33, mano.puntiPuntino());
 		assertEquals(13, c.fiches());
+	}
+
+	@Test
+	void nelPuntinoNonSiBluffaESiParlaSoloATurno() {
+		Mano mano = new Mano(1, 0, giocatori, List.of(
+				List.of(new Carta(Seme.DENARI, Valore.SETTE), new Carta(Seme.DENARI, Valore.SEI)),
+				List.of(new Carta(Seme.COPPE, Valore.DUE), new Carta(Seme.SPADE, Valore.TRE)),
+				List.of(new Carta(Seme.SPADE, Valore.ASSO), new Carta(Seme.BASTONI, Valore.RE)),
+				List.of(new Carta(Seme.COPPE, Valore.TRE), new Carta(Seme.BASTONI, Valore.QUATTRO))));
+
+		assertThrows(IllegalStateException.class, () -> mano.dichiara(0, 55), "niente bluff nel puntino");
+		assertThrows(IllegalStateException.class, () -> mano.dichiara(2, 16), "parla solo chi tocca");
+		assertThrows(IllegalStateException.class, () -> mano.dichiara(0, 39), "il cartaro parla per ultimo: non dichiara ora");
+		assertThrows(IllegalStateException.class, () -> mano.accetta(1), "il primo dice il suo punteggio");
+
+		mano.dichiara(1, 13);
+		mano.dichiara(2, 16); // C supera B con il suo vero punteggio
+		assertThrows(IllegalStateException.class, () -> mano.dichiara(3, 14), "chi non supera non dichiara: dice sei buono");
+		mano.accetta(3);
+		assertEquals(0, mano.vociPuntino().getLast().punti());
+
+		parlaPuntino(mano);
+		assertEquals(0, mano.vincitorePuntino(), "il cartaro parla per ultimo e dice 39, supera tutti");
 	}
 
 	@Test
@@ -367,14 +426,43 @@ class ManoTest {
 				List.of(new Carta(Seme.SPADE, Valore.CINQUE), new Carta(Seme.BASTONI, Valore.TRE)),
 				List.of(new Carta(Seme.BASTONI, Valore.QUATTRO), new Carta(Seme.DENARI, Valore.TRE))));
 
-		for (int i = 0; i < 4; i++) {
-			mano.passa();
-		}
+		parlaPuntino(mano);
 
-		assertEquals(0, mano.vincitorePuntino());
+		assertEquals(1, mano.vincitorePuntino(), "giro B, C, D, A: B parla prima a 21 punti");
 		assertEquals(21, mano.puntiPuntino());
-		assertEquals(13, a.fiches());
-		assertEquals(9, b.fiches());
+		assertEquals(13, b.fiches());
+		assertEquals(9, c.fiches());
+		assertTrue(mano.vociPuntino().get(3).buono());
+		assertEquals(21, mano.vociPuntino().get(3).punti(), "a parita' la voce segna sei buono di mano");
+		// Giro B(21), C(15), D(14), A(21 di mano): il punto resta a B.
+		assertEquals(List.of(new Carta(Seme.COPPE, Valore.SETTE)),
+				mano.carteVincenti(), "il vincitore mostra le carte che fanno il punto: il DUE vale 0 e non entra nel punto");
+	}
+
+	@Test
+	void chiAccettaDiceSeiBuonoEDopoUnBluffLeRisposteSiAzzerano() {
+		Mano mano = mano();
+		mano.punta(3);
+		mano.vedo();
+		mano.vedo();
+		mano.vedo();
+
+		int dichiarante = mano.dichiarante();
+		mano.dichiara(dichiarante, 20);
+		mano.accetta((dichiarante + 1) % 4);
+
+		assertEquals(1, mano.risposte().size());
+		assertEquals((dichiarante + 1) % 4, mano.risposte().getFirst().giocatore());
+		assertTrue(mano.risposte().getFirst().buono());
+
+		// accettano anche gli altri due, senza ripetere chi ha gia' detto «sei buono»
+		for (int giocatore : mano.attivi()) {
+			if (giocatore != dichiarante && giocatore != (dichiarante + 1) % 4) {
+				mano.accetta(giocatore);
+			}
+		}
+		assertEquals(0, mano.risposte().size(), "dopo un bluff accettato le risposte si azzerano: si parla di nuovo");
+		assertEquals(0, mano.dichiarazione());
 	}
 
 	@Test
