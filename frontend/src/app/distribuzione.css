@@ -1,0 +1,204 @@
+/* Il lancio sul tavolo: il mazziere sta al suo posto e lancia le carte
+   faccia in giu' (dorso visibile) verso il posto di ogni giocatore. */
+.lancio-sul-tavolo {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  overflow: hidden;
+  background: rgba(4, 12, 9, 0.42);
+}
+
+.lancio-legenda {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  width: min(38rem, calc(100% - 2rem));
+  max-height: 42vh;
+  overflow: auto;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  background: rgba(8, 31, 23, 0.92);
+  color: var(--crema);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+/* Durante il lancio la legenda e' piccola: non copre carte e comandi in basso. */
+.lancio-sul-tavolo.distribuzione-attiva .lancio-legenda {
+  bottom: auto;
+  top: 2.5rem;
+  width: auto;
+  max-width: calc(100% - 2rem);
+  padding: 0.35rem 0.7rem;
+  gap: 0.1rem;
+}
+
+.lancio-sul-tavolo.distribuzione-attiva .lancio-titolo {
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
+}
+
+.lancio-sul-tavolo.distribuzione-attiva .lancio-piano {
+  font-size: 0.72rem;
+}
+
+
+.lancio-titolo {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.3rem, 3.4vw, 1.9rem);
+  font-weight: 600;
+}
+
+.lancio-nota,
+.lancio-piano {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--testo-feltro-tenue);
+}
+
+.lancio-scelte {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.lancio-sul-tavolo .distrib-scelta {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid rgba(246, 239, 223, 0.32);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--crema);
+  cursor: pointer;
+}
+
+.lancio-sul-tavolo .distrib-scelta.scelta {
+  border-color: var(--oro-chiaro);
+  background: rgba(216, 169, 74, 0.16);
+  box-shadow: 0 0 0 2px var(--oro-chiaro);
+}
+
+.lancio-sul-tavolo .distrib-scelta:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.lancio-sul-tavolo .distrib-sequenza {
+  font-family: var(--serif);
+  font-size: clamp(1.2rem, 3.2vw, 1.6rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.lancio-sul-tavolo .distrib-etichetta {
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--testo-feltro-tenue);
+}
+
+.mazziere-mazzo {
+  position: absolute;
+  width: clamp(52px, 7vw, 84px);
+  aspect-ratio: 250 / 388;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+
+.mazziere-mazzo .mazziere-carta {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 5px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+.lancio-sul-tavolo.mischia .mazziere-carta {
+  animation: mazzo-mischia 0.5s ease-in-out infinite alternate;
+}
+
+.lancio-sul-tavolo.mischia .mazziere-carta.due {
+  animation-delay: 0.08s;
+}
+
+.lancio-sul-tavolo.mischia .mazziere-carta.tre {
+  animation-delay: 0.16s;
+}
+
+.lancio-sul-tavolo.taglio-attivo .mazziere-carta {
+  animation: mazzo-taglio 0.9s ease-in-out infinite alternate;
+}
+
+.lancio-sul-tavolo.taglio-attivo .mazziere-carta.due {
+  animation-delay: 0.08s;
+}
+
+.lancio-sul-tavolo.taglio-attivo .mazziere-carta.tre {
+  animation-delay: 0.16s;
+}
+
+.mazziere-etichetta {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 0.35rem);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--oro-chiaro);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.carta-lanciata {
+  position: absolute;
+  width: clamp(38px, 5vw, 62px);
+  aspect-ratio: 250 / 388;
+  margin-left: calc(clamp(38px, 5vw, 62px) / -2);
+  margin-top: calc(clamp(38px, 5vw, 62px) * 0.774 / -2);
+  border-radius: 4px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  animation: carta-lanciata 0.55s cubic-bezier(0.33, 1, 0.68, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes carta-lanciata {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(calc(var(--rot, 0deg) - 24deg)) scale(0.82);
+  }
+  16% {
+    opacity: 1;
+  }
+  55% {
+    /* Mezza parabola: la carta sale e poi scende al posto. */
+    transform: translate(calc((var(--a-x) - var(--da-x)) * 0.5vw), calc((var(--a-y) - var(--da-y)) * 0.5vh - 3.2vh)) rotate(calc(var(--rot, 0deg) - 6deg)) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(calc((var(--a-x) - var(--da-x)) * 1vw), calc((var(--a-y) - var(--da-y)) * 1vh)) rotate(var(--rot, 0deg)) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carta-lanciata {
+    animation-duration: 0.01s;
+  }
+
+  .lancio-sul-tavolo.mischia .mazziere-carta,
+  .lancio-sul-tavolo.taglio-attivo .mazziere-carta {
+    animation: none;
+  }
+}

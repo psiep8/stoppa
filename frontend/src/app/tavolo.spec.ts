@@ -67,6 +67,11 @@ function stato(over: Partial<StatoTavolo> = {}, mano: Partial<ManoTavolo> = {}):
       puntiPuntino: 0,
       vincitorePuntino: '',
       vociPuntino: [],
+      risposte: [],
+      finale: false,
+      totalePuntate: 0,
+      fichesVinte: 0,
+      ordineMani: 'PUNTINO_ULTIMO',
     },
     toccaATe: false,
     finita: false,
@@ -78,6 +83,11 @@ function stato(over: Partial<StatoTavolo> = {}, mano: Partial<ManoTavolo> = {}):
     puoiContestare: false,
     tuoiPunti: 31,
     classifica: [],
+    classificaPunti: [],
+    puntoFinale: false,
+    ordineMani: 'PUNTINO_ULTIMO',
+    sceltaOrdine: false,
+    distribuzione: false,
     creatore: false,
     puoiProssimaMano: false,
     stopponePrevisto: false,
@@ -206,7 +216,7 @@ describe('Tavolo', () => {
 
     const esito = (fixture.nativeElement as HTMLElement).querySelector('.puntino-esito');
     expect(esito?.textContent).toContain('Puntino');
-    expect(esito?.textContent).toContain('Vince Peppa con 39 punti');
+    expect(esito?.textContent).toContain('si prende tutto il piatto');
     expect(esito?.textContent).toContain('Sei buono');
   });
 
@@ -259,7 +269,7 @@ describe('Tavolo', () => {
     expect(fumetti?.textContent).not.toContain('Ho detto 1 punti');
   });
 
-  it('con un gettone e un bluff usa i singolari', () => {
+  it('con una fiche e un bluff usa i singolari', () => {
     const fixture = apriTavolo();
     const giocatori = [{ ...giocatore(0, 'Peppa'), fiches: 1 }, giocatore(1, 'Bot 1')];
     invia(
@@ -271,9 +281,9 @@ describe('Tavolo', () => {
     );
 
     const pagina = fixture.nativeElement as HTMLElement;
-    expect(pagina.textContent).toContain('1 gettone');
+    expect(pagina.textContent).toContain('1 fiche');
     expect(pagina.textContent).toContain('ancora 1 volta');
-    expect(pagina.textContent).not.toContain('1 gettoni');
+    expect(pagina.textContent).not.toContain('1 fiches');
     expect(pagina.textContent).not.toContain('1 volte');
   });
 

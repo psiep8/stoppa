@@ -1,6 +1,80 @@
 <section class="scena">
   @if (stato(); as s) {
-    @if (s.finita && s.classifica.length) {
+    @if (faseApertura() !== 'gioco') {
+      <div
+        class="lancio-sul-tavolo"
+        [class.mischia]="faseApertura() === 'mischia'"
+        [class.taglio-attivo]="faseApertura() === 'taglio'"
+        [class.distribuzione-attiva]="faseApertura() === 'distribuzione'"
+        aria-label="Il mazziere mescola e distribuisce le carte sul tavolo"
+      >
+        <div
+          class="mazziere-mazzo"
+          aria-hidden="true"
+          [style.left.%]="cartaroPosizione().x"
+          [style.top.%]="cartaroPosizione().y"
+        >
+          <img class="mazziere-carta una" src="/assets/carte/dorso.svg" alt="" />
+          <img class="mazziere-carta due" src="/assets/carte/dorso.svg" alt="" />
+          <img class="mazziere-carta tre" src="/assets/carte/dorso.svg" alt="" />
+          <span class="mazziere-etichetta">{{ s.mano.cartaro }} distribuisce</span>
+        </div>
+
+        @if (faseApertura() === 'distribuzione') {
+          @for (volo of voliDistribuzione(); track volo.chiave) {
+            <img
+              class="carta-lanciata"
+              src="/assets/carte/dorso.svg"
+              alt=""
+              aria-hidden="true"
+              [style.left.%]="volo.daX"
+              [style.top.%]="volo.daY"
+              [style.--a-x]="volo.aX"
+              [style.--a-y]="volo.aY"
+              [style.--da-x]="volo.daX"
+              [style.--da-y]="volo.daY"
+              [style.--rot]="volo.rotazione + 'deg'"
+              [style.animation-delay.ms]="volo.ritardo"
+            />
+          }
+        }
+
+        <div class="lancio-legenda">
+          @if (faseApertura() === 'mischia') {
+            @if (s.sceltaOrdine) {
+              <h2 class="lancio-titolo">Scegli l'ordine delle mani</h2>
+              <p class="lancio-nota">Fai tu le carte: decidi quando arriva la mano da due, quella del puntino.</p>
+              <div class="lancio-scelte">
+                @for (piano of piani(); track piano.ordine) {
+                  <button
+                    type="button"
+                    class="distrib-scelta"
+                    [class.scelta]="piano.ordine === s.ordineMani"
+                    (click)="scegliOrdine(piano)"
+                    [disabled]="attesa()"
+                  >
+                    <span class="distrib-sequenza">{{ piano.testo }}</span>
+                    <span class="distrib-etichetta">{{ piano.etichetta }}</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <h2 class="lancio-titolo">Si mischia</h2>
+              <p class="lancio-nota">{{ s.mano.cartaro }} mescola le quaranta carte.</p>
+            }
+          } @else if (faseApertura() === 'taglio') {
+            <h2 class="lancio-titolo">Taglio</h2>
+            <p class="lancio-nota">Chi sta alla sinistra del mazziere taglia il mazzo, poi si distribuisce.</p>
+            <p class="lancio-piano">Piano: {{ pianoMani() }}</p>
+          } @else {
+            <h2 class="lancio-titolo">Si danno le carte</h2>
+            <p class="lancio-piano">{{ pianoMani() }}</p>
+          }
+        </div>
+      </div>
+    }
+
+    @if (s.finita && s.classifica.length && !revealStoppone()) {
       <section class="finale" role="dialog" aria-label="Partita finita">
         <div class="finale-foglio">
           <p class="occhiello">Partita finita · {{ maniGiocate() }}</p>
@@ -22,7 +96,7 @@
                 <th scope="col">#</th>
                 <th scope="col">Giocatore</th>
                 <th scope="col">{{ s.stoppone ? 'Carte' : 'Punto' }}</th>
-                <th scope="col">Gettoni</th>
+                <th scope="col">Fiches</th>
                 <th scope="col">Cambi</th>
               </tr>
             </thead>
@@ -46,9 +120,9 @@
 
           <p class="finale-nota">
             @if (s.stoppone) {
-              Carte: quelle rimaste in mano a fine Stoppone. Cambi: i pacchi da 10 gettoni presi a secco.
+              Carte: quelle rimaste in mano a fine Stoppone. Cambi: i pacchi da 10 fiches presi a secco.
             } @else {
-              Punto: le carte raccolte mano dopo mano. Cambi: i pacchi da 10 gettoni presi a secco.
+              Punto: le carte raccolte mano dopo mano. Cambi: i pacchi da 10 fiches presi a secco.
             }
           </p>
 
@@ -67,6 +141,70 @@
       </section>
     }
 
+    @if (s.puntoFinale && s.classificaPunti.length) {
+      <section class="finale" role="dialog" aria-label="Punto finale">
+        <div class="finale-foglio">
+          <p class="occhiello">Punto finale · con le carte raccolte</p>
+          <h2 class="finale-titolo">In testa {{ s.classificaPunti[0].nome }}</h2>
+          <table class="classifica">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Giocatore</th>
+                <th scope="col">Punto</th>
+                <th scope="col">Fiches</th>
+                <th scope="col">Cambi</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (riga of s.classificaPunti; track riga.indice) {
+                <tr [class.mio]="riga.indice === s.tuoIndice">
+                  <td class="posizione">{{ riga.posizione }}</td>
+                  <td class="nome">{{ riga.nome }}</td>
+                  <td>{{ riga.punteggio }}</td>
+                  <td>
+                    {{ riga.fiches }}
+                    @if (riga.debito > 0) {
+                      <span class="debito">debito {{ riga.debito }}</span>
+                    }
+                  </td>
+                  <td>{{ riga.cambi }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="finale-nota">Ora lo Stoppone, con le otto carte raccolte.</p>
+          @if (s.puoiProssimaMano) {
+            <div class="finale-azioni">
+              <button type="button" class="cta" (click)="prossimaMano()" [disabled]="attesa()">
+                {{ etichettaProssimaMano() }}
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (s.stoppone?.finito && revealStoppone() && vincitoreStoppone(); as vince) {
+      <section class="stoppone" aria-label="Vincitore dello Stoppone">
+        <div class="stoppone-foglio">
+          <p class="occhiello">Lo Stoppone · vince</p>
+          <h2 class="stoppone-vince-titolo">{{ vince.nome }}</h2>
+          <p class="stoppone-vince-nota">Ha finito le carte allo Stoppone.</p>
+          @if (vince.pagamenti.length) {
+            <div class="stoppone-righe vince">
+              @for (voce of vince.pagamenti; track voce.indice) {
+                <p class="stoppone-riga">
+                  <span>{{ voce.nome }}</span>
+                  <span>paga {{ voce.gettoni }} {{ quantitaGettoni(voce.gettoni) }}</span>
+                </p>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+
     @if (s.stoppone && !s.finita) {
       <section class="stoppone" aria-label="Lo Stoppone">
         <div class="stoppone-foglio">
@@ -81,10 +219,20 @@
           </p>
 
           @if (s.stoppone.ultimeGiocate.length) {
-            <div class="stoppone-ultime">
-              @for (c of s.stoppone.ultimeGiocate; track $index) {
-                <img class="carta" [src]="immagine(c.file)" [alt]="descrizione(c)" />
+            <div class="stoppone-pila" aria-label="Carte buttate sul tavolo, una sopra l'altra">
+              @for (c of s.stoppone.ultimeGiocate; track $index; let i = $index; let ultima = $last) {
+                <img
+                  class="carta stoppone-sul-tavolo"
+                  [class.nuova]="ultima"
+                  [src]="immagine(c.file)"
+                  [alt]="descrizione(c)"
+                  [style.--rot]="rotazionePila(i)"
+                  [style.--dx]="spostamentoPila(i)"
+                  [style.--dy]="spostamentoPilaVerticale(i)"
+                  [style.z-index]="i"
+                />
               }
+              <span class="stoppone-pila-conto">{{ s.stoppone.ultimeGiocate.length }} carte sul tavolo</span>
             </div>
           }
 
@@ -110,9 +258,9 @@
               <button
                 type="button"
                 class="stoppone-carta"
-                [class.scelta]="cartaScelta() === i"
-                (click)="scegliCartaStoppone(i)"
-                [disabled]="!s.stoppone.toccaATe || attesa()"
+                [class.ammessa]="s.stoppone.ammesse[i]"
+                (click)="giocaCartaStoppone(i)"
+                [disabled]="!s.stoppone.toccaATe || !s.stoppone.ammesse[i] || attesa()"
                 [attr.aria-label]="descrizione(c)"
               >
                 <img class="carta" [src]="immagine(c.file)" [alt]="descrizione(c)" />
@@ -122,19 +270,11 @@
 
           @if (s.stoppone.toccaATe) {
             <div class="stoppone-azioni">
-              <button
-                type="button"
-                class="cta"
-                (click)="giocaStoppone()"
-                [disabled]="cartaScelta() === null || attesa()"
-              >
-                Butta la scala
-              </button>
               <button type="button" class="ghost" (click)="passaStoppone()" [disabled]="attesa()">
                 Passa
               </button>
             </div>
-            <p class="stoppone-nota">Tocca la prima carta: il server butta tutte quelle che proseguono in scala.</p>
+            <p class="stoppone-nota">Una carta alla volta: clicca la carta luminosa e cade sul tavolo. Se non puoi buttarne nessuna, passa.</p>
           } @else {
             <p class="stoppone-nota">Aspetti la mossa di {{ s.stoppone.nomeTurno }}.</p>
           }
@@ -143,9 +283,9 @@
     }
 
     @if (info() && !s.finita) {
-      <section class="info-pannello" aria-label="I tuoi gettoni">
+      <section class="info-pannello" aria-label="Le tue fiches">
         <header class="info-testa">
-          <h3>I tuoi gettoni</h3>
+          <h3>Le tue fiches</h3>
           <button type="button" class="ghost" (click)="alternaInfo()">Chiudi</button>
         </header>
         <dl class="info-dati">
@@ -162,10 +302,10 @@
           [disabled]="attesa()"
           [attr.aria-pressed]="io()?.fichesInVista"
         >
-          {{ io()?.fichesInVista ? 'Gli altri vedono gettoni e cambi: copri' : 'Gli altri non vedono gettoni e cambi: mostra' }}
+          {{ io()?.fichesInVista ? 'Gli altri vedono le tue fiches e i tuoi cambi: copri' : 'Gli altri non vedono le tue fiches e i tuoi cambi: mostra' }}
         </button>
         <p class="info-nota">
-          I tuoi gettoni e i cambi li vedi sempre tu. Gli altri li vedono solo se scegli di mostrarli.
+          Tu vedi sempre le tue fiches e i tuoi cambi. Gli altri li vedono solo se premi «Mostra»: loro vedono il numero intero, per esempio 9 fiches, non i dischi della pila.
         </p>
       </section>
     }
@@ -205,7 +345,7 @@
           class="ghost pov-cambia"
           (click)="alternaInfo()"
           [attr.aria-pressed]="info()"
-          [attr.aria-label]="info() ? 'Chiudi i tuoi gettoni' : 'Apri i tuoi gettoni'"
+          [attr.aria-label]="info() ? 'Chiudi le tue fiches' : 'Apri le tue fiches'"
         >
           Info
         </button>
@@ -219,7 +359,7 @@
       <div class="pov-tavolo">
         <div class="pov-avversari">
           @for (g of avversari(); track g.indice) {
-            <div class="pov-posto" [class.turno]="g.diTurno">
+            <div class="pov-posto" [class.turno]="g.diTurno" [attr.data-sede]="g.indice">
               <span class="pov-nome">{{ g.nome }}</span>
               <app-pila
                 [quantita]="g.fiches < 0 ? 3 : g.fiches"
@@ -232,20 +372,29 @@
         </div>
 
         <div class="pov-centro">
-          @if (s.mano.chiusa) {
-            <p class="pov-occhiello">Mano {{ s.mano.numero }} di {{ s.mano.maniTotali }}</p>
-            @if (s.mano.senzaPuntate) {
-              <p class="pov-esito">Nessuno ha puntato</p>
-            } @else {
-              <p class="pov-esito">{{ s.mano.vincitori.join(' e ') }} vince la mano</p>
-              <app-esito-dichiarazione [mano]="s.mano" />
+                      @if (s.mano.chiusa) {
+                        <p class="pov-occhiello">{{ titoloMano() }}</p>
+            @if (s.mano.puntino > 0 && s.mano.chiusa) {
+              <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" [compatta]="true" />
               <div class="pov-vinte">
                 @for (c of s.mano.carteVincenti; track c.file) {
                   <img class="carta gira" [src]="immagine(c.file)" [alt]="descrizione(c)" />
                 }
               </div>
-            }
-            <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" [compatta]="true" />
+            } @else if (s.mano.senzaPuntate) {
+              <p class="pov-esito">Nessuno ha puntato</p>
+            } @else {
+              <p class="pov-esito">{{ s.mano.vincitori.join(' e ') }} vince la mano · {{ s.mano.fichesVinte }} {{ quantitaGettoni(s.mano.fichesVinte) }} (puntate {{ s.mano.totalePuntate }} + piatto {{ s.mano.fichesVinte - s.mano.totalePuntate }})</p>
+              <app-esito-dichiarazione [mano]="s.mano" [giocatori]="s.giocatori" />
+              <div class="pov-vinte">
+                @for (c of s.mano.carteVincenti; track c.file) {
+                  <img class="carta gira" [src]="immagine(c.file)" [alt]="descrizione(c)" />
+                }
+              </div>
+                          }
+              @if (!(s.mano.puntino > 0 && s.mano.chiusa)) {
+                <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" [compatta]="true" />
+              }
             @if (!s.finita) {
               @if (s.puoiProssimaMano) {
                 <button type="button" class="cta" (click)="prossimaMano()" [disabled]="attesa()">
@@ -257,6 +406,25 @@
                 Esporta Riepilogo Stoppata
               </button>
             }
+          } @else if (s.mano.puntino > 0 && !s.mano.chiusa) {
+            <section class="dichiarazione compatta puntino-corpo-pov">
+              <p class="pov-occhiello">Puntino · dichiara il tuo punto</p>
+              <p class="dichiarazione-nota">Il tuo punto: {{ s.tuoiPunti }}.</p>
+              @if (s.mano.vociPuntino.length) {
+                <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" [compatta]="true" />
+              }
+              @if (s.puoiDichiarare) {
+                <div class="dichiarazione-azioni">
+                  <button type="button" class="cta" (click)="dichiara()" [disabled]="attesa()">Dichiara il mio punto</button>
+                </div>
+              } @else if (s.puoiRispondere) {
+                <div class="dichiarazione-azioni">
+                  <button type="button" class="cta" (click)="accetta()" [disabled]="attesa()">Sei buono</button>
+                </div>
+              } @else {
+                <p class="pov-turno">Aspetta la dichiarazione…</p>
+              }
+            </section>
           } @else if (s.mano.inDichiarazione) {
             <section class="dichiarazione compatta">
               <p class="pov-occhiello">Dichiarazioni</p>
@@ -265,6 +433,7 @@
                   <span class="chi">{{ s.mano.dichiarante }}</span>
                   «Ho {{ s.mano.dichiarazione }} {{ quantitaPunti(s.mano.dichiarazione) }}.»
                 </p>
+                <app-esito-dichiarazione [mano]="s.mano" [giocatori]="s.giocatori" />
                 @if (s.puoiRispondere) {
                   <div class="dichiarazione-azioni">
                     <button type="button" class="ghost" (click)="accetta()" [disabled]="attesa()">Accetto</button>
@@ -305,11 +474,12 @@
             </section>
           } @else {
             <app-piatto [quantita]="s.mano.piatto" [seme]="codice()" />
+            <p class="pov-occhiello">{{ titoloMano() }}</p>
             <p class="pov-occhiello">nel piatto</p>
             @if (s.mano.puntino > 0) {
               <p class="pov-occhiello">
                 <app-pila [quantita]="s.mano.puntino" colore="oro" [piccola]="true" />
-                nel puntino
+                piatto a parte del puntino · {{ s.mano.puntino }} {{ quantitaGettoni(s.mano.puntino) }}
               </p>
             }
             <p class="pov-turno" [class.mio]="s.toccaATe">
@@ -356,13 +526,13 @@
           }
         </div>
         <div class="pov-carte">
-          @for (c of io()?.carte ?? []; track c.file; let i = $index) {
+          @for (c of carteTuaMano(); track c.file; let i = $index) {
             <img class="carta pov-carta" [src]="immagine(c.file)" [alt]="descrizione(c)" [style.--i]="i" />
           }
         </div>
       </div>
 
-      @if (!s.finita && !s.mano.chiusa && !s.mano.inDichiarazione) {
+            @if (!s.finita && !s.mano.chiusa && !s.mano.inDichiarazione && s.mano.puntino === 0) {
       <div class="pov-comandi">
         <div class="pov-azioni">
         <button type="button" class="ghost" (click)="passa()" [disabled]="!s.toccaATe || attesa()">Passa</button>
@@ -384,7 +554,7 @@
           class="ghost passo"
           (click)="meno()"
           [disabled]="!s.toccaATe || attesa() || puntata() <= s.puntataMinima"
-          aria-label="Togli un gettone"
+          aria-label="Togli una fiche"
         >
           −
         </button>
@@ -394,7 +564,7 @@
           class="ghost passo"
           (click)="piu()"
           [disabled]="!s.toccaATe || attesa() || puntata() >= s.puntataMassima"
-          aria-label="Aggiungi un gettone"
+          aria-label="Aggiungi una fiche"
         >
           +
         </button>
@@ -413,9 +583,15 @@
     } @else {
     <div class="rail">
       <div class="feltro">
+        <p class="occhiello finale-testo">
+          {{ titoloMano() }}
+          @if (s.mano.finale) {
+            <span class="finale-badge">· tutto il piatto in palio</span>
+          }
+        </p>
         <div class="avversari">
           @for (g of avversari(); track g.indice; let i = $index) {
-            <article class="posto" [class.turno]="g.diTurno" [class.fuori]="!g.inGioco" [style.--i]="i">
+            <article class="posto" [class.turno]="g.diTurno" [class.fuori]="!g.inGioco" [style.--i]="i" [attr.data-sede]="g.indice">
               <header class="posto-testa">
                 <span class="posto-nome">{{ g.nome }}</span>
                 <app-pila
@@ -432,7 +608,7 @@
               </div>
               <footer class="posto-piede">
                 @if (g.puntata > 0) {
-                  <span class="gettoni">{{ g.puntata }} sul tavolo</span>
+                  <span class="fiches-nota">{{ g.puntata }} sul tavolo</span>
                 }
                 @if (!g.inGioco) {
                   <span class="passato">passato</span>
@@ -445,26 +621,54 @@
         <div class="centro">
           @if (s.mano.chiusa) {
             <div class="esito">
-              <p class="occhiello">Mano {{ s.mano.numero }} di {{ s.mano.maniTotali }}</p>
-              @if (s.mano.senzaPuntate) {
+              <p class="occhiello">{{ titoloMano() }}</p>
+              @if (s.mano.puntino > 0 && s.mano.chiusa) {
+                <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" />
+                <div class="carte-vinte">
+                  @for (c of s.mano.carteVincenti; track c.file; let i = $index) {
+                    <img class="carta gira" [src]="immagine(c.file)" [alt]="descrizione(c)" [style.--i]="i" />
+                  }
+                </div>
+              } @else if (s.mano.senzaPuntate) {
                 <p class="esito-titolo">Nessuno ha puntato</p>
-                <p class="testo">1 gettone al cartaro.</p>
+                <p class="testo">1 fiche al primo giocatore.</p>
               } @else {
-                <p class="esito-titolo">{{ s.mano.vincitori.join(' e ') }}<span> vince la mano</span></p>
-                <app-esito-dichiarazione [mano]="s.mano" />
+                <p class="esito-titolo">{{ s.mano.vincitori.join(' e ') }}<span> vince la mano · {{ s.mano.fichesVinte }} {{ quantitaGettoni(s.mano.fichesVinte) }} vanno al vincitore (puntate {{ s.mano.totalePuntate }} + piatto {{ s.mano.fichesVinte - s.mano.totalePuntate }})</span></p>
+                <app-esito-dichiarazione [mano]="s.mano" [giocatori]="s.giocatori" />
                 <div class="carte-vinte">
                   @for (c of s.mano.carteVincenti; track c.file; let i = $index) {
                     <img class="carta gira" [src]="immagine(c.file)" [alt]="descrizione(c)" [style.--i]="i" />
                   }
                 </div>
               }
-              <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" />
+              @if (!(s.mano.puntino > 0 && s.mano.chiusa)) {
+                <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" />
+              }
               @if (!s.finita && s.puoiProssimaMano) {
                 <button type="button" class="cta" (click)="prossimaMano()" [disabled]="attesa()">
                   {{ etichettaProssimaMano() }}
                 </button>
               }
             </div>
+          } @else if (s.mano.puntino > 0 && !s.mano.chiusa) {
+            <section class="dichiarazione">
+              <p class="occhiello">Puntino · dichiara il tuo punto</p>
+              <p class="dichiarazione-nota">Il tuo punto: {{ s.tuoiPunti }}.</p>
+              @if (s.mano.vociPuntino.length) {
+                <app-puntino [mano]="s.mano" [giocatori]="s.giocatori" />
+              }
+              @if (s.puoiDichiarare) {
+                <div class="dichiarazione-azioni">
+                  <button type="button" class="cta" (click)="dichiara()" [disabled]="attesa()">Dichiara il mio punto</button>
+                </div>
+              } @else if (s.puoiRispondere) {
+                <div class="dichiarazione-azioni">
+                  <button type="button" class="cta" (click)="accetta()" [disabled]="attesa()">Sei buono</button>
+                </div>
+              } @else {
+                <p class="testo">Aspetta la dichiarazione…</p>
+              }
+            </section>
           } @else if (s.mano.inDichiarazione) {
             <section class="dichiarazione">
               <p class="occhiello">Dichiarazioni</p>
@@ -473,6 +677,7 @@
                   <span class="chi">{{ s.mano.dichiarante }}</span>
                   «Ho {{ s.mano.dichiarazione }} {{ quantitaPunti(s.mano.dichiarazione) }}.»
                 </p>
+                <app-esito-dichiarazione [mano]="s.mano" [giocatori]="s.giocatori" />
                 @if (s.puoiRispondere) {
                   <div class="dichiarazione-azioni">
                     <button type="button" class="ghost" (click)="accetta()" [disabled]="attesa()">Accetto</button>
@@ -518,7 +723,7 @@
             </div>
             @if (s.mano.puntino > 0) {
               <p class="sul-tavolo">
-                <app-pila [quantita]="s.mano.puntino" colore="oro" [piccola]="true" /> nel puntino
+                <app-pila [quantita]="s.mano.puntino" colore="oro" [piccola]="true" /> piatto a parte del puntino
               </p>
             }
             @if (s.mano.puntataMassima > 0) {
@@ -583,14 +788,14 @@
     @if (!s.mano.chiusa) {
     <div class="mano-mia" [class.turno]="s.toccaATe">
       <div class="carte-mia">
-        @for (c of io()?.carte ?? []; track c.file; let i = $index) {
+        @for (c of carteTuaMano(); track c.file; let i = $index) {
           <span class="slot" [style.transform]="rotazione(i)">
             <img class="carta mia" [src]="immagine(c.file)" [alt]="descrizione(c)" [style.--i]="i" />
           </span>
         }
       </div>
 
-      @if (!s.mano.inDichiarazione) {
+      @if (!s.mano.inDichiarazione && s.mano.puntino === 0 && !s.mano.chiusa) {
       <div class="comandi">
         <div class="comandi-riga">
           <button type="button" class="ghost" (click)="passa()" [disabled]="!s.toccaATe || attesa()">Passa</button>
@@ -612,7 +817,7 @@
             class="ghost passo"
             (click)="meno()"
             [disabled]="!s.toccaATe || attesa() || puntata() <= s.puntataMinima"
-            aria-label="Togli un gettone"
+            aria-label="Togli una fiche"
           >
             −
           </button>
@@ -622,7 +827,7 @@
             class="ghost passo"
             (click)="piu()"
             [disabled]="!s.toccaATe || attesa() || puntata() >= s.puntataMassima"
-            aria-label="Aggiungi un gettone"
+            aria-label="Aggiungi una fiche"
           >
             +
           </button>

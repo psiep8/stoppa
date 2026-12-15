@@ -51,13 +51,23 @@ export type ManoTavolo = {
   /** Bluff ancora concessi a chi apre: a zero si puo' dire solo la verita'. */
   bluffRimasti: number;
   /**
-   * Il puntino delle mani a due carte: gettoni nel piatto a parte, zero se
+   * Il puntino delle mani a due carte: fiches nel piatto a parte, zero se
    * non c'e'. A mano chiusa arrivano anche il vincitore e le voci automatiche.
    */
   puntino: number;
   puntiPuntino: number;
   vincitorePuntino: string;
   vociPuntino: VocePuntino[];
+  /** Le risposte alla dichiarazione: «sei buono» per chi accetta. */
+  risposte: VocePuntino[];
+  /** La stoppa finale: tutte le carte raccolte, tutto il piatto in palio. */
+  finale: boolean;
+  /** Totale delle puntate della mano: a mano chiusa va al vincitore. */
+  totalePuntate: number;
+  /** Totale vinto dal vincitore: puntate piu' fiche del piatto (o tutto il piatto nella finale). */
+  fichesVinte: number;
+  /** L'ordine delle mani salvato per tutta la partita. */
+  ordineMani: string;
 };
 
 /** Una riga della classifica di fine partita. */
@@ -91,6 +101,8 @@ export type StopponeTavolo = {
   giocatori: GiocatoreStoppone[];
   vincitore: string;
   pagamenti: VoceStoppone[];
+  /** Una per carta in mano: vero se puoi buttarla adesso. */
+  ammesse: boolean[];
 };
 
 export type StatoTavolo = {
@@ -121,6 +133,16 @@ export type StatoTavolo = {
   giroPiantato: boolean;
   /** Lo Stoppone in corso o concluso: null finche' non parte. */
   stoppone: StopponeTavolo | null;
+  /** La classifica per punto finale, visibile prima e durante lo Stoppone. */
+  classificaPunti: ClassificaTavolo[];
+  /** Vero quando devi vedere prima il punto finale: lo Stoppone non e' ancora partito. */
+  puntoFinale: boolean;
+  /** L'ordine delle mani scelto dal cartaro e salvato per tutta la partita. */
+  ordineMani: string;
+  /** Vero per il cartaro mentre mischia: puo' ancora scegliere l'ordine delle mani. */
+  sceltaOrdine: boolean;
+  /** Vero mentre il mazziere sta ancora dando le carte: nessuno puo' muovere. */
+  distribuzione: boolean;
 };
 
 export type PostoLobby = { indice: number; nome: string; bot: boolean };
@@ -177,7 +199,7 @@ export function chiamataApi<T>(url: string, corpo?: unknown, sessione?: string):
   return inviaApi<T>(url, corpo === undefined ? 'GET' : 'POST', corpo, sessione);
 }
 
-/** La parola giusta per una quantita': «1 gettone», «2 gettoni». */
+/** La parola giusta per una quantita': «1 fiche», «2 fiches». */
 export function quantita(numero: number, singolare: string, plurale: string): string {
   return numero === 1 ? singolare : plurale;
 }
@@ -187,9 +209,9 @@ export function quantitaPunti(punti: number): string {
   return quantita(punti, 'punto', 'punti');
 }
 
-/** «1 gettone» al singolare, «2 gettoni» al plurale. */
-export function quantitaGettoni(gettoni: number): string {
-  return quantita(gettoni, 'gettone', 'gettoni');
+/** «1 fiche» al singolare, «2 fiches» al plurale. */
+export function quantitaFiches(fiches: number): string {
+  return quantita(fiches, 'fiche', 'fiches');
 }
 
 /** «1 volta» al singolare, «2 volte» al plurale. */
