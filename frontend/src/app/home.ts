@@ -71,7 +71,7 @@ import { RichiestaAccesso } from './gioco';
         <dl class="dati-partita">
           <div><dt>Giocatori</dt><dd>4–8</dd></div>
           <div><dt>Carte a testa</dt><dd>3</dd></div>
-          <div><dt>Puntata</dt><dd>1–10 gettoni</dd></div>
+          <div><dt>Puntata</dt><dd>1–10 fiches</dd></div>
         </dl>
       </div>
 

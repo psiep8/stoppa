@@ -13,3 +13,10 @@ obbligo di attribuzione. L'attribuzione qui sopra e' una cortesia, non un obblig
 
 Le stesse carte esistono anche in versione solo contorno (`cards/` del
 repository originale), utile se serve un mazzo monocromatico.
+
+## Audio di sottofondo
+
+`../audio/jazz-lounge.m4a` (120 secondi, AAC mono 32 kbps) e' sintetico,
+generato dallo script `scripts/genera-loop-jazz.py` in questa repo:
+accordi jazz lounge suonati da un sintetizzatore semplice, nessun
+campionamento da registrazioni altrui, nessuna attribuzione dovuta.

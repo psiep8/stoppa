@@ -69,8 +69,9 @@
   min-height: 0.95rem;
 }
 
+.scheda-nota,
 .gettoni,
-.scheda-nota {
+.fiches-nota {
   font-size: 0.68rem;
 }
 
@@ -239,6 +240,18 @@
   justify-items: end;
 }
 
+/* Larghezze fisse per i comandi che cambiano con la puntata: i bottoni non si spostano. */
+.comandi .cta {
+  min-width: 7.5rem;
+  justify-content: center;
+}
+
+.comandi-riga .pila {
+  flex: 0 0 14rem;
+  width: 14rem;
+  justify-content: center;
+}
+
 .comandi-riga {
   display: flex;
   align-items: center;
@@ -313,11 +326,59 @@
   font-size: 0.82rem;
 }
 
+/* PC: il tavolo resta vicino agli occhi, carte e nomi si leggono senza avvicinarsi allo schermo. */
+@media (min-width: 621px) {
+  .scena {
+    width: auto;
+    max-width: none;
+    justify-self: stretch;
+    height: 100%;
+    padding: 0.35rem clamp(0.5rem, 1.5vw, 1.25rem) 0.5rem;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    overflow: hidden;
+  }
+
+  .pov {
+    width: auto;
+    max-width: none;
+    justify-self: stretch;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* Carte proprie più piccole: il tavolo resta vicino, senza scroll. */
+  .carta.mia {
+    width: clamp(56px, 6.5vw, 80px);
+  }
+
+  .pov-carta {
+    width: min(15vw, 128px);
+  }
+
+  .dorso {
+    width: clamp(30px, 4vw, 40px);
+  }
+
+  .carte-vinte .carta,
+  .pov-vinte .carta {
+    width: clamp(52px, 6.5vw, 78px);
+  }
+
+  .posto-nome {font-size:1.05rem}.esito-titolo{font-size:clamp(1.25rem,2.6vw,1.6rem)}
+
+  .final-badge,
+  .finale-badge {
+    color: var(--oro-chiaro);
+    font-weight: 700;
+  }
+}
+
 /* ---------- schermi bassi (laptop) ---------- */
 
 @media (max-height: 940px) and (min-width: 621px) {
   .feltro {
-    min-height: 170px;
+    height: 100%;
+    min-height: 0;
   }
 
   .dorso {
@@ -575,8 +636,8 @@
 }
 
 .scena .posto-piede,
-.scena .gettoni,
 .scena .scheda-nota,
+.scena .fiches-nota,
 .scena .passato {
   color: var(--inchiostro-tenue);
 }
@@ -704,7 +765,44 @@
   font-weight: 600;
 }
 
-.scena .stoppone-ultime,
+.scena .stoppone-pila {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem 0.5rem 0.35rem;
+}
+
+.scena .stoppone-sul-tavolo {
+  grid-area: 1 / 1;
+  width: clamp(82px, 16vw, 116px);
+  border-radius: 6px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.14);
+  transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg));
+}
+
+.scena .stoppone-sul-tavolo.nuova {
+  animation: stoppone-buttata 0.32s var(--molla, ease-out) both;
+}
+
+.scena .stoppone-pila-conto {
+  grid-area: 2 / 1;
+  align-self: end;
+  font-size: 0.72rem;
+  color: #4a574f;
+}
+
+@keyframes stoppone-buttata {
+  from {
+    transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 22px)) rotate(var(--rot, 0deg)) scale(0.92);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg)) scale(1);
+    opacity: 1;
+  }
+}
+
 .scena .stoppone-mano {
   display: flex;
   flex-wrap: wrap;
@@ -723,13 +821,40 @@
   cursor: pointer;
 }
 
-.scena .stoppone-carta.scelta {
+.scena .stoppone-carta.ammessa {
   border-color: var(--oro);
+  box-shadow: 0 0 0 2px var(--oro), 0 6px 14px rgb(0 0 0 / 0.35);
   transform: translateY(-6px);
 }
 
 .scena .stoppone-carta:disabled {
   cursor: default;
+  opacity: 0.55;
+}
+
+.scena .stoppone-carta.ammessa:not(:disabled) {
+  opacity: 1;
+}
+
+.scena .stoppone-righe.vince {
+  grid-area: 3 / 1;
+}
+
+.scena .stoppone-vince-titolo {
+  margin: 0;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: #1c2a22;
+}
+
+.scena .stoppone-vince-nota {
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  color: #1c2a22;
 }
 
 .scena .stoppone-righe {
@@ -798,7 +923,7 @@
   font-size: 0.78rem;
 }
 
-/* Il pannello dei propri gettoni: sopra il tavolo, chiudibile. */
+/* Il pannello delle proprie fiches: sopra il tavolo, chiudibile. */
 .scena .info-pannello {
   position: fixed;
   right: 1rem;
@@ -876,3 +1001,4 @@
     width: auto;
   }
 }
+

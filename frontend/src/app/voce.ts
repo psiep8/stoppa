@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AvvisoVoce, CanaleStanza, DatiVoce, PartecipanteVoce } from './canale-stanza';
+import { Suoni } from './suoni';
 
 type Rete = {
   pc: RTCPeerConnection;
@@ -19,6 +20,8 @@ type Rete = {
 @Injectable({ providedIn: 'root' })
 export class Voce {
   private readonly canale = inject(CanaleStanza);
+
+  private readonly suoni = inject(Suoni);
 
   readonly attivo = signal(false);
 
@@ -155,11 +158,15 @@ export class Voce {
         this.inviaDati(id, { genere: 'ice', candidato: evento.candidate.toJSON() });
       }
     };
-    pc.ontrack = (evento) => this.riproduci(id, evento.streams[0]);
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed') {
         pc.restartIce();
       }
+    };
+    pc.ontrack = (evento) => {
+      this.riproduci(id, evento.streams[0]);
+      // quando la chat vocale suona, il loop jazz resta ancora piu' sotto
+      this.suoni.impostaSottofondoVolume(0.03);
     };
     return rete;
   }
@@ -243,5 +250,8 @@ export class Voce {
       rete.audio.remove();
     }
     this.reti.delete(id);
+    if (this.reti.size === 0) {
+      this.suoni.impostaSottofondoVolume(0.06);
+    }
   }
 }

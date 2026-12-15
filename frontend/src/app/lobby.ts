@@ -398,7 +398,8 @@ import { IngressoLobby, PostoLobby, StanzaLobby, StatoTavolo, inviaApi } from '.
       .lobby {
         display: grid;
         gap: 1.6rem;
-        max-width: 46rem;
+        max-width: none;
+        width: 100%;
         padding: clamp(0.5rem, 2vw, 1.2rem) 0;
         color: var(--inchiostro);
       }
@@ -609,6 +610,26 @@ import { IngressoLobby, PostoLobby, StanzaLobby, StatoTavolo, inviaApi } from '.
         color: var(--oro);
       }
 
+      @media (min-width: 621px) {
+        /* Desktop: la lobby riempie la larghezza e i posti si dividono in due colonne. */
+        .lobby {
+          gap: 1.8rem;
+        }
+
+        .posti {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          column-gap: 3rem;
+        }
+
+        .posto {
+          padding: 0.85rem 0.2rem;
+        }
+
+        .link {
+          max-width: 36rem;
+        }
+      }
+
       .errore {
         padding: 0.7rem 0.9rem;
         border: 1px solid rgba(143, 50, 38, 0.35);
@@ -807,6 +828,8 @@ export class Lobby implements OnInit, OnDestroy {
       inviaApi<StanzaLobby>(`/api/lobby/${codice}/bot`, 'POST', undefined, this.sessione()),
     );
   }
+
+  
 
   protected scegliPosti(quanti: number): void {
     const codice = this.stanza()?.codice;
