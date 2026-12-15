@@ -43,6 +43,75 @@ class PartitaTest {
 				() -> new Partita(List.of("A", "B", "C", "D", "E", "F", "G", "H", "I"), new Random(1)));
 	}
 
+	private static Partita cinque() {
+		return new Partita(List.of("A", "B", "C", "D", "E"), new Random(7));
+	}
+
+	/** Cinque giocatori con il mazzo ancora da dare: la scelta viene prima. */
+	private static Partita cinqueSenzaCarte() {
+		return new Partita(List.of("A", "B", "C", "D", "E"), new Random(7), false,
+				OrdineMani.PUNTINO_ULTIMO, false);
+	}
+
+	@Test
+	void ilCartaroSceglieIlPuntinoInMezzoPrimaDiGiocare() {
+		Partita partita = cinqueSenzaCarte();
+		assertTrue(partita.senzaOrdineScelto(), "prima della scelta le carte non ci sono");
+		assertEquals(0, partita.maniTotali());
+		assertTrue(partita.mano() == null);
+		assertTrue(partita.giocatori().stream().allMatch(giocatore -> giocatore.fiches() == 9),
+				"il puntino non si paga prima della scelta");
+
+		partita.scegliOrdine(OrdineMani.PUNTINO_IN_MEZZO);
+
+		assertFalse(partita.senzaOrdineScelto());
+		assertEquals(OrdineMani.PUNTINO_IN_MEZZO, partita.ordineDelleMani());
+		assertTrue(partita.ordineScelto());
+		assertEquals(3, partita.mano().carteDi(0).size(), "la prima mano e' da tre");
+		assertEquals(List.of(3, 2, 3), Mazziere.tagli(8, partita.ordineDelleMani()));
+	}
+
+	@Test
+	void conIlPuntinoPrimaLaPrimaManoEPiccolaEIlPuntinoSiPaga() {
+		Partita partita = cinqueSenzaCarte();
+
+		partita.scegliOrdine(OrdineMani.PUNTINO_PRIMA);
+
+		assertEquals(2, partita.mano().carteDi(0).size());
+		assertEquals(5, partita.mano().puntino());
+		partita.giocatori().forEach(giocatore -> assertEquals(8, giocatore.fiches()));
+		assertEquals(5, partita.piatto(), "il piatto del tavolo non cambia");
+	}
+
+	@Test
+	void lOrdineNonSiCambiaDopoLaPrimaMossa() {
+		Partita partita = cinque();
+		partita.punta(1);
+
+		assertThrows(IllegalStateException.class, () -> partita.scegliOrdine(OrdineMani.PUNTINO_PRIMA));
+	}
+
+	@Test
+	void lOrdineSiSceglieUnaVoltaSola() {
+		Partita partita = cinqueSenzaCarte();
+		partita.scegliOrdine(OrdineMani.PUNTINO_PRIMA);
+
+		assertThrows(IllegalStateException.class, () -> partita.scegliOrdine(OrdineMani.PUNTINO_IN_MEZZO));
+		assertEquals(OrdineMani.PUNTINO_PRIMA, partita.ordineDelleMani());
+	}
+
+	@Test
+	void lOrdineSceltoRestaDopoIlSalvataggio() {
+		Partita partita = cinqueSenzaCarte();
+		partita.scegliOrdine(OrdineMani.PUNTINO_PRIMA);
+
+		Partita ripresa = Partita.da(partita.salva());
+
+		assertEquals(OrdineMani.PUNTINO_PRIMA, ripresa.ordineDelleMani());
+		assertTrue(ripresa.ordineScelto());
+		assertEquals(partita.mano().carteDi(0), ripresa.mano().carteDi(0));
+	}
+
 	@Test
 	void unaManoSenzaPuntatePagaUnGettoneAlCartaro() {
 		Partita partita = partita();
@@ -76,7 +145,7 @@ class PartitaTest {
 	}
 
 	@Test
-	void laManoSeguenteCambiaCartaro() {
+	void laManoSeguenteMantieneLoStessoPrimoGiocatore() {
 		Partita partita = partita();
 		for (int i = 0; i < 4; i++) {
 			partita.passa();
@@ -85,7 +154,59 @@ class PartitaTest {
 		partita.prossimaMano();
 
 		assertEquals(2, partita.numeroMano());
-		assertEquals(1, partita.cartaro());
+		assertEquals(0, partita.cartaro());
+		// Stesso giro: il cartaro resta 0 e parla per ultimo, tocca a 1.
+		assertEquals(1, partita.mano().giocatoreDiTurno());
+	}
+
+	@Test
+	void dopoLeManiNormaliC_eLaStoppaFinaleConLeCarteRaccolte() {
+		Partita partita = partita();
+		for (int mano = 0; mano < partita.maniTotali(); mano++) {
+			for (int i = 0; i < 4; i++) {
+				partita.passa();
+			}
+			partita.prossimaMano();
+		}
+
+		assertTrue(partita.mano().finale());
+		assertEquals(partita.maniTotali() + 1, partita.mano().numero());
+		assertTrue(partita.stoppaFinalePartita());
+		assertFalse(partita.finita());
+		for (int i = 0; i < 4; i++) {
+			assertEquals(10, partita.mano().carteDi(i).size());
+		}
+
+		for (int i = 0; i < 4; i++) {
+			partita.passa();
+		}
+		assertTrue(partita.mano().chiusa());
+		assertEquals(0, partita.piatto());
+		partita.prossimaMano();
+		assertTrue(partita.finita());
+	}
+
+	@Test
+	void laStoppaFinaleAssegnaPuntateEPiattoAlVincitore() {
+		Partita partita = partita();
+		for (int mano = 0; mano < partita.maniTotali(); mano++) {
+			for (int i = 0; i < 4; i++) {
+				partita.passa();
+			}
+			partita.prossimaMano();
+		}
+
+		int piattoPrima = partita.piatto();
+		partita.punta(2);
+		partita.vedo();
+		partita.vedo();
+		partita.vedo();
+		java.util.List<Integer> prima = partita.giocatori().stream().map(Giocatore::fiches).toList();
+		partita.dichiara(partita.mano().dichiarante(), 1);
+		partita.contesta((partita.mano().dichiarante() + 1) % 4);
+		int vincitore = partita.mano().vincitori().getFirst();
+		assertEquals(0, partita.piatto());
+		assertEquals(prima.get(vincitore) + 8 + piattoPrima, partita.giocatori().get(vincitore).fiches());
 	}
 
 	@Test
@@ -97,6 +218,13 @@ class PartitaTest {
 			}
 			partita.prossimaMano();
 		}
+
+		assertTrue(partita.mano().finale());
+		for (int i = 0; i < 4; i++) {
+			partita.passa();
+		}
+		assertTrue(partita.mano().chiusa());
+		partita.prossimaMano();
 
 		assertTrue(partita.finita());
 		assertEquals(0, partita.piatto());
@@ -172,9 +300,10 @@ class PartitaTest {
 		RiepilogoPartita riepilogo = partita.riepilogo();
 
 		assertEquals(4, riepilogo.giocatori().size());
-		assertEquals(partita.giocatori().getFirst().nome(), riepilogo.giocatori().getFirst().nome());
-		assertEquals(3, riepilogo.giocatori().getFirst().puntata());
-		assertEquals(6, riepilogo.giocatori().getFirst().fiches());
+		// Il giro e' B, C, D, A: chi punta per primo e' B (giocatori().get(1)).
+		assertEquals(partita.giocatori().get(1).nome(), riepilogo.giocatori().get(1).nome());
+		assertEquals(3, riepilogo.giocatori().get(1).puntata());
+		assertEquals(6, riepilogo.giocatori().get(1).fiches());
 		assertEquals(partita.giocatori().get(partita.cartaro()).nome(), riepilogo.cartaro());
 	}
 

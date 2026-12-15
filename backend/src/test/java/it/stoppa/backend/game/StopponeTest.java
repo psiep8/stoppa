@@ -2,6 +2,7 @@ package it.stoppa.backend.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -45,7 +46,7 @@ class StopponeTest {
 	}
 
 	@Test
-	void buttaTuttaLaScalaPossibile() {
+	void buttaUnaCartaAllaVoltaEIlTurnoRestaSuo() {
 		Stoppone stoppone = stoppone(
 				giocatore("A", Valore.ASSO, Valore.DUE, Valore.TRE, Valore.QUATTRO, Valore.CINQUE, Valore.CINQUE,
 						Valore.SETTE, Valore.FANTE),
@@ -53,10 +54,30 @@ class StopponeTest {
 
 		stoppone.gioca(0, 0);
 
-		// Asso, 2, 3, 4, 5: il secondo 5 resta per quando arrivera' un 4.
+		assertEquals(7, stoppone.rimaste(0));
+		assertEquals(Valore.DUE.ordine(), stoppone.richiesto());
+		assertEquals(0, stoppone.turno());
+		assertEquals(1, stoppone.ultimeGiocate().size());
+		assertEquals(Valore.ASSO, stoppone.ultimeGiocate().getFirst().valore());
+	}
+
+	@Test
+	void siButtaLaScalaInOrdineUnaCartaAllaVolta() {
+		Stoppone stoppone = stoppone(
+				giocatore("A", Valore.ASSO, Valore.DUE, Valore.TRE, Valore.QUATTRO, Valore.CINQUE, Valore.CINQUE,
+						Valore.SETTE, Valore.FANTE),
+				pieno("B"), pieno("C"), pieno("D"), pieno("E"));
+
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+
 		assertEquals(3, stoppone.rimaste(0));
 		assertEquals(Valore.SEI.ordine(), stoppone.richiesto());
-		assertEquals(1, stoppone.turno());
+		assertEquals(0, stoppone.turno());
+		assertEquals(5, stoppone.ultimeGiocate().size());
 	}
 
 	@Test
@@ -74,6 +95,24 @@ class StopponeTest {
 	}
 
 	@Test
+	void dopoUnAssoSiPuoButtareUnAltroAsso() {
+		Stoppone stoppone = stoppone(
+				giocatore("A", Valore.ASSO, Valore.ASSO, Valore.DUE, Valore.TRE, Valore.QUATTRO,
+						Valore.CINQUE, Valore.SEI, Valore.SETTE),
+				pieno("B"), pieno("C"), pieno("D"), pieno("E"));
+
+		stoppone.gioca(0, 0);
+		assertFalse(stoppone.finito());
+		assertEquals(7, stoppone.rimaste(0));
+		assertEquals(Valore.DUE.ordine(), stoppone.richiesto());
+		assertTrue(stoppone.ammessa(stoppone.carteDi(0).get(0)));
+
+		stoppone.gioca(0, 0);
+		assertEquals(6, stoppone.rimaste(0));
+		assertEquals(Valore.DUE.ordine(), stoppone.richiesto());
+	}
+
+	@Test
 	void dopoUnAssoSiPossonoButtareGliAltriAssi() {
 		Stoppone stoppone = stoppone(
 				giocatore("A", Valore.ASSO, Valore.ASSO, Valore.ASSO, Valore.DUE, Valore.TRE, Valore.QUATTRO,
@@ -81,10 +120,31 @@ class StopponeTest {
 				pieno("B"), pieno("C"), pieno("D"), pieno("E"));
 
 		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
+		stoppone.gioca(0, 0);
 
 		assertTrue(stoppone.finito());
 		assertEquals(0, stoppone.vincitore());
 	}
+
+	@Test
+	void soloLeCarteAmmesseSiPossonoGiocare() {
+		Stoppone stoppone = stoppone(
+				giocatore("A", Valore.ASSO, Valore.TRE, Valore.QUATTRO, Valore.CINQUE, Valore.SEI, Valore.SETTE,
+						Valore.FANTE, Valore.CAVALLO),
+				pieno("B"), pieno("C"), pieno("D"), pieno("E"));
+
+		stoppone.gioca(0, 0);
+		assertThrows(IllegalArgumentException.class, () -> stoppone.gioca(0, 0));
+		assertEquals(7, stoppone.rimaste(0));
+		assertEquals(0, stoppone.turno());
+	}
+
 
 	@Test
 	void quandoPassanoTuttiSiRiapreLaScala() {
@@ -101,7 +161,7 @@ class StopponeTest {
 						Valore.CAVALLO, Valore.RE));
 
 		stoppone.gioca(0, 0);
-		assertEquals(Valore.QUATTRO.ordine(), stoppone.richiesto());
+		assertEquals(Valore.DUE.ordine(), stoppone.richiesto());
 		for (int giro = 0; giro < 5; giro++) {
 			stoppone.passa(stoppone.turno());
 		}
@@ -125,7 +185,9 @@ class StopponeTest {
 						Valore.SETTE, Valore.FANTE),
 				pieno("B"), pieno("C"), pieno("D"), pieno("E"));
 
-		stoppone.gioca(0, 0);
+		for (int i = 0; i < 8; i++) {
+			stoppone.gioca(0, 0);
+		}
 
 		assertTrue(stoppone.finito());
 		assertEquals(0, stoppone.vincitore());

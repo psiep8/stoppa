@@ -12,13 +12,14 @@ import java.util.Set;
  * Lo Stoppone: la fase finale a cinque giocatori con le otto carte raccolte.
  *
  * E' un gioco a parte: i semi non contano, conta solo la scala dei valori.
- * Chi apre sceglie una carta e butta subito tutta la scala che ha in mano,
- * senza fermarsi: asso, 2, 3, ... fino al re. Se la scala si rompe, il turno
- * passa; il giocatore dopo prova a proseguire dal valore mancante. Il re chiude
- * la scala e chi lo gioca ne apre subito una nuova. Dopo un asso si puo'
- * giocare un altro asso, oltre al due. Chi ha tre 2 e' eliminato. Vince chi
- * resta senza carte; gli altri pagano un gettone ogni due carte rimaste, per
- * difetto.
+ * Si butta una carta alla volta: chi apre sceglie una carta qualsiasi, poi
+ * chi tocca butta solo la carta che serve a proseguire la scala. Il turno
+ * resta a chi sta giocando finche' butta carte valide o passa; quando passa
+ * il turno va al giocatore dopo. Il re chiude la scala e chi lo gioca ne
+ * apre subito una nuova, restando di turno. Dopo un asso l'altro giocatore
+ * puo' giocare un altro asso, oltre al due. Chi ha tre 2 e' eliminato.
+ * Vince chi resta senza carte; gli altri pagano una fiche ogni due carte
+ * rimaste, per difetto.
  */
 public final class Stoppone {
 
@@ -188,9 +189,9 @@ public final class Stoppone {
 	}
 
 	/**
-	 * Gioca la scala che parte dalla carta scelta: tutte le carte consecutive
-	 * che il giocatore ha in mano, senza badare al seme. Dopo il re la scala si
-	 * chiude e lo stesso giocatore apre la successiva.
+	 * Butta la sola carta scelta: resta di turno, finche' non ha finito le
+	 * carte o non passa. Il re chiude la scala e si continua da una carta
+	 * qualsiasi, sempre lo stesso giocatore.
 	 */
 	public void gioca(int giocatore, int indice) {
 		verificaTurno(giocatore);
@@ -198,36 +199,14 @@ public final class Stoppone {
 		if (indice < 0 || indice >= mano.size()) {
 			throw new IllegalArgumentException("carta " + indice + " inesistente");
 		}
-		Carta inizio = mano.get(indice);
-		if (!ammessa(inizio)) {
+		Carta carta = mano.get(indice);
+		if (!ammessa(carta)) {
 			throw new IllegalArgumentException("serve " + Valore.values()[richiesto - 1].name().toLowerCase());
 		}
-		List<Carta> scala = new ArrayList<>();
-		scala.add(inizio);
-		int corrente = inizio.valore().ordine();
-		if (inizio.valore() == Valore.ASSO) {
-			for (Carta carta : mano) {
-				if (carta.valore() == Valore.ASSO && !scala.contains(carta)) {
-					scala.add(carta);
-				}
-			}
-		}
-		while (corrente < Valore.RE.ordine()) {
-			Carta prossima = cerca(mano, scala, corrente + 1);
-			if (prossima == null) {
-				break;
-			}
-			scala.add(prossima);
-			corrente++;
-		}
-		for (Carta carta : scala) {
-			mano.remove(carta);
-			ultime.add(carta);
-		}
-		while (ultime.size() > 6) {
-			ultime.removeFirst();
-		}
-		ultimoValore = corrente;
+		int ordine = carta.valore().ordine();
+		mano.remove(carta);
+		ultime.add(carta);
+		ultimoValore = ordine;
 		ultimoGiocatore = giocatore;
 		passaggi = 0;
 		this.mosse++;
@@ -235,24 +214,8 @@ public final class Stoppone {
 			finisci(giocatore);
 			return;
 		}
-		if (corrente == Valore.RE.ordine()) {
-			richiesto = 0;
-			return;
-		}
-		richiesto = corrente + 1;
-		turno = prossimoConCarte(giocatore);
-		if (turno < 0) {
-			turno = giocatore;
-		}
-	}
-
-	private static Carta cerca(List<Carta> mano, List<Carta> usate, int ordine) {
-		for (Carta carta : mano) {
-			if (carta.valore().ordine() == ordine && !usate.contains(carta)) {
-				return carta;
-			}
-		}
-		return null;
+		richiesto = ordine == Valore.RE.ordine() ? 0 : ordine + 1;
+		// Il turno resta a chi ha giocato: continua lui, o passa lui.
 	}
 
 	/** Passa il turno: se hanno passato tutti, si riapre la scala. */
@@ -273,13 +236,13 @@ public final class Stoppone {
 		turno = prossimo;
 	}
 
-	/** Un gettone ogni due carte rimaste, per difetto: cinque carte, due gettoni. */
+	/** Una fiche ogni due carte rimaste, per difetto: cinque carte, due fiches. */
 	static int gettoniDovuti(int carte) {
 		return carte / 2;
 	}
 
 	/**
-	 * Pagamenti: un gettone ogni due carte rimaste, per difetto. Il piatto finale
+	 * Pagamenti: una fiche ogni due carte rimaste, per difetto. Il piatto finale
 	 * lo assegna la partita.
 	 */
 	private void finisci(int giocatore) {

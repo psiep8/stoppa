@@ -8,12 +8,15 @@ import java.util.Random;
 
 /**
  * Una partita di stoppa: distribuisce le mani, gestisce i turni di puntata,
- * il piatto del tavolo e i cambi di gettoni.
+ * il piatto del tavolo e i cambi di fiches.
  *
- * Il piatto si riempie una sola volta, un gettone a testa a inizio partita.
- * Ogni mano il vincitore prende le puntate e un gettone dal piatto; se nessuno
- * punta il gettone va al cartaro. A fine partita quello che resta nel piatto
- * va a chi ha il punto piu' alto.
+ * Il piatto si riempie una sola volta, una fiche a testa a inizio partita.
+ * Ogni mano il vincitore prende le puntate e una fiche dal piatto; se nessuno
+ * punta la fiche va al cartaro. Dopo le mani normali c'e' la stoppa finale con
+ * tutte le carte raccolte: chi vince prende le puntate e tutto il piatto.
+ *
+ * Il primo giocatore e' sempre lo stesso dall'inizio alla fine, Stoppone
+ * compreso: il cartaro non ruota tra una mano e l'altra.
  */
 public final class Partita {
 
@@ -23,7 +26,10 @@ public final class Partita {
 
 	private final List<Giocatore> giocatori;
 
-	private final Distribuzione distribuzione;
+	/** Il mazzo si mescola una sola volta, quando il cartaro conferma l'ordine. */
+	private final Random random;
+
+	private Distribuzione distribuzione;
 
 	private final int piattoIniziale;
 
@@ -38,6 +44,18 @@ public final class Partita {
 	/** Lo Stoppone scelto in lobby: si gioca dopo l'ultima mano. */
 	private final boolean stopponePrevisto;
 
+	/** L'ordine delle mani scelto dal cartaro mentre mischia: vale per tutta la partita. */
+	private OrdineMani ordineDelleMani;
+
+	/** Il cartaro ha gia' scelto l'ordine: le caselle non si mostrano piu'. */
+	private boolean ordineScelto;
+
+	/** Il punto finale e' gia' stato mostrato: prima c'e' il punto, poi lo Stoppone. */
+	private boolean puntoFinaleMostrato;
+
+	/** La stoppa finale e' gia' partita: si gioca una sola volta, prima del punto finale. */
+	private boolean stoppaFinalePartita;
+
 	private Stoppone stoppone;
 
 	/** Il giro e' piantato: si chiude la mano in corso e la partita finisce. */
@@ -50,31 +68,58 @@ public final class Partita {
 	}
 
 	public Partita(List<String> nomi, Random random, boolean stopponePrevisto) {
+		this(nomi, random, stopponePrevisto, OrdineMani.PUNTINO_ULTIMO);
+	}
+
+	public Partita(List<String> nomi, Random random, boolean stopponePrevisto, OrdineMani ordineDelleMani) {
+		this(nomi, random, stopponePrevisto, ordineDelleMani, true);
+	}
+
+	/**
+	 * {@code distribuzioneOra} falso vuole dire mazzo non ancora dato al tavolo:
+	 * distribuzione e mano nascono solo con {@link #scegliOrdine} o
+	 * {@link #confermaSenzaScelta}.
+	 */
+	public Partita(List<String> nomi, Random random, boolean stopponePrevisto, OrdineMani ordineDelleMani,
+			boolean distribuzioneOra) {
 		Objects.requireNonNull(nomi, "nomi");
 		Mazziere.validaGiocatori(nomi.size());
 		if (stopponePrevisto && nomi.size() != Stoppone.GIOCATORI) {
 			throw new IllegalArgumentException("lo stoppone si gioca in " + Stoppone.GIOCATORI);
 		}
 		this.stopponePrevisto = stopponePrevisto;
+		this.random = Objects.requireNonNull(random, "random");
+		this.ordineDelleMani = ordineDelleMani == null ? OrdineMani.PUNTINO_ULTIMO : ordineDelleMani;
 		this.giocatori = nomi.stream().map(Giocatore::new).toList();
-		this.distribuzione = new Mazziere(random).distribuisci(nomi.size());
 		this.piatto = 0;
 		this.giocatori.forEach(this::pagaPiattoIniziale);
 		this.piattoIniziale = piatto;
-		this.mano = nuovaMano();
+		if (distribuzioneOra) {
+			daiLeCarte(this.ordineDelleMani);
+		} else {
+			this.distribuzione = new Distribuzione(List.of(), List.of());
+		}
 	}
 
 	/** Ricostruisce la partita dallo stato salvato, senza distribuire di nuovo. */
 	private Partita(Stato stato) {
 		this.stopponePrevisto = stato.stopponePrevisto();
+		// Un salvataggio ripreso non mescola di nuovo: il mazzo serve solo se
+		// il cartaro deve ancora scegliere l'ordine della prima mano.
+		this.random = new Random();
+		this.ordineDelleMani = stato.ordineDelleMani() == null ? OrdineMani.PUNTINO_ULTIMO : stato.ordineDelleMani();
+		this.ordineScelto = stato.ordineScelto();
 		this.giocatori = stato.giocatori().stream().map(Giocatore::da).toList();
-		this.distribuzione = new Distribuzione(stato.distribuzione().mani(), stato.distribuzione().scartate());
+		this.distribuzione = stato.distribuzione() == null ? new Distribuzione(List.of(), List.of())
+				: new Distribuzione(stato.distribuzione().mani(), stato.distribuzione().scartate());
 		this.piattoIniziale = stato.piattoIniziale();
 		this.piatto = stato.piatto();
 		this.cartaro = stato.cartaro();
 		this.numeroMano = stato.numeroMano();
-		this.mano = Mano.da(stato.mano(), this.giocatori);
+		this.mano = stato.mano() == null ? null : Mano.da(stato.mano(), this.giocatori);
 		this.stoppone = stato.stoppone() == null ? null : Stoppone.da(stato.stoppone(), this.giocatori);
+		this.puntoFinaleMostrato = stato.puntoFinaleMostrato();
+		this.stoppaFinalePartita = mano != null && mano.finale();
 		this.giroPiantato = stato.giroPiantato();
 		this.fase = stato.fase();
 	}
@@ -82,13 +127,22 @@ public final class Partita {
 	/** I dati di una partita, per il salvataggio su file. */
 	public record Stato(List<Giocatore.Stato> giocatori, Distribuzione distribuzione, int piattoIniziale, int piatto,
 			int cartaro, int numeroMano, Mano.Stato mano, boolean stopponePrevisto, Stoppone.Stato stoppone,
-			boolean giroPiantato, Fase fase) {
+			boolean giroPiantato, Fase fase, Boolean puntoFinaleMostrato, OrdineMani ordineDelleMani,
+			Boolean ordineScelto) {
+
+		/** Vecchi salvataggi: punto finale, ordine delle mani e scelta non esistono ancora. */
+		public Stato {
+			puntoFinaleMostrato = puntoFinaleMostrato != null && puntoFinaleMostrato;
+			ordineDelleMani = ordineDelleMani == null ? OrdineMani.PUNTINO_ULTIMO : ordineDelleMani;
+			ordineScelto = ordineScelto != null && ordineScelto;
+		}
 	}
 
 	public Stato salva() {
 		return new Stato(giocatori.stream().map(Giocatore::salva).toList(), distribuzione, piattoIniziale, piatto,
-				cartaro, numeroMano, mano.salva(), stopponePrevisto, stoppone == null ? null : stoppone.salva(),
-				giroPiantato, fase);
+				cartaro, numeroMano, mano == null ? null : mano.salva(), stopponePrevisto,
+				stoppone == null ? null : stoppone.salva(), giroPiantato, fase, puntoFinaleMostrato, ordineDelleMani,
+				ordineScelto);
 	}
 
 	public static Partita da(Stato stato) {
@@ -105,6 +159,74 @@ public final class Partita {
 
 	public boolean stopponePrevisto() {
 		return stopponePrevisto;
+	}
+
+	/** L'ordine delle mani scelto dal cartaro per tutta la partita. */
+	public OrdineMani ordineDelleMani() {
+		return ordineDelleMani;
+	}
+
+	/** Il cartaro ha gia' scelto l'ordine delle mani della prima mano. */
+	public boolean ordineScelto() {
+		return ordineScelto;
+	}
+
+	/** Vero finche' le carte non sono state date: il cartaro deve ancora scegliere. */
+	public boolean senzaOrdineScelto() {
+		return !ordineScelto && distribuzione.numeroMani() == 0 && mano == null;
+	}
+
+	/**
+	 * Il cartaro sceglie l'ordine mentre mischia, prima che le carte siano date:
+	 * solo allora il mazzo si mescola e si distribuisce, una volta sola.
+	 */
+	public void scegliOrdine(OrdineMani ordine) {
+		if (fase == Fase.FINITA) {
+			throw new IllegalStateException("la partita e' finita");
+		}
+		if (ordineScelto || distribuzione.numeroMani() > 0 || numeroMano != 1
+				|| (mano != null && (mano.chiusa() || mano.mosse() > 0))) {
+			throw new IllegalStateException("le carte sono gia' in gioco: l'ordine non si cambia piu'");
+		}
+		this.ordineDelleMani = ordine == null ? OrdineMani.PUNTINO_ULTIMO : ordine;
+		daiLeCarte(this.ordineDelleMani);
+		this.ordineScelto = true;
+	}
+
+	/**
+	 * Senza una mano da due non c'e' niente da scegliere: il cartaro conferma e
+	 * solo allora le carte vengono date, una volta sola.
+	 */
+	public void confermaSenzaScelta() {
+		if (fase == Fase.FINITA) {
+			throw new IllegalStateException("la partita e' finita");
+		}
+		if (ordineScelto || distribuzione.numeroMani() > 0) {
+			return;
+		}
+		daiLeCarte(ordineDelleMani);
+		this.ordineScelto = true;
+	}
+
+	/** Mescola e distribuisce una volta sola, con l'ordine scelto. */
+	private void daiLeCarte(OrdineMani ordine) {
+		this.distribuzione = new Mazziere(random).distribuisci(giocatori.size(), ordine);
+		this.mano = nuovaMano();
+	}
+
+	/** Vero dopo l'ultima mano, quando si deve vedere prima il punto finale. */
+	public boolean puntoFinaleMostrato() {
+		return puntoFinaleMostrato;
+	}
+
+	/** Segna che il punto finale e' stato mostrato: il prossimo passo e' lo Stoppone. */
+	public void mostraPuntoFinale() {
+		puntoFinaleMostrato = true;
+	}
+
+	/** La stoppa finale con le carte raccolte e' in corso o si e' giocata. */
+	public boolean stoppaFinalePartita() {
+		return stoppaFinalePartita;
 	}
 
 	public boolean giroPiantato() {
@@ -193,6 +315,11 @@ public final class Partita {
 		dopoAzione();
 	}
 
+	public void diciSeiBuono(int giocatore) {
+		mano.diciSeiBuono(giocatore);
+		dopoAzione();
+	}
+
 	public void contesta(int giocatore) {
 		mano.contesta(giocatore);
 		dopoAzione();
@@ -210,19 +337,37 @@ public final class Partita {
 		if (!mano.chiusa()) {
 			throw new IllegalStateException("la mano " + numeroMano + " e' ancora aperta");
 		}
-		// L'ultima mano e' quella piantata: il giro si chiude tutto, poi si smette.
-		if (numeroMano >= maniTotali() || giroPiantato) {
-			if (stopponePrevisto) {
-				stoppone = new Stoppone(giocatori, cartaro);
-			} else {
-				finalizza();
-			}
+		// Il giro piantato si chiude subito: niente stoppa finale. La stoppa finale
+		// arriva solo a fine naturale delle mani, dopo l'ultima mano (il puntino).
+		if (giroPiantato) {
+			finalizza();
 			return;
 		}
+		if (numeroMano >= maniTotali()) {
+			if (mano.finale()) {
+				if (stopponePrevisto && !puntoFinaleMostrato) {
+					// Prima il punto finale: la chiamata successiva fa partire lo Stoppone.
+					puntoFinaleMostrato = true;
+					return;
+				}
+				if (stopponePrevisto) {
+					stoppone = new Stoppone(giocatori, (cartaro + 1) % giocatori.size());
+				} else {
+					finalizza();
+				}
+				return;
+			}
+			if (!stoppaFinalePartita) {
+				stoppaFinalePartita = true;
+				mano = nuovaManoFinale();
+				return;
+			}
+		}
 		numeroMano++;
-		cartaro = (cartaro + 1) % giocatori.size();
+		// Il primo giocatore resta sempre lo stesso: niente rotazione del cartaro.
 		mano = nuovaMano();
 	}
+
 
 	/** Classifica per punto finale: chi ha piu' punti, a parita' il primo in ordine di tavolo. */
 	public List<Integer> classifica() {
@@ -241,9 +386,10 @@ public final class Partita {
 	public RiepilogoPartita riepilogo() {
 		List<RiepilogoPartita.RigaGiocatore> righe = new ArrayList<>();
 		for (int i = 0; i < giocatori.size(); i++) {
-			Giocatore giocatore = giocatori.get(i);
+						Giocatore giocatore = giocatori.get(i);
+			boolean attivo = mano != null && mano.attivi().contains(i);
 			righe.add(new RiepilogoPartita.RigaGiocatore(i, giocatore.nome(), giocatore.fiches(), giocatore.debito(),
-					giocatore.punteggio(), mano.attivi().contains(i), mano.puntate().getOrDefault(i, 0),
+					giocatore.punteggio(), attivo, mano == null ? 0 : mano.puntate().getOrDefault(i, 0),
 					giocatore.giocati(), giocatore.incassati(), giocatore.cambi()));
 		}
 		return new RiepilogoPartita(piatto, piattoIniziale, numeroMano, maniTotali(), giocatori.get(cartaro).nome(),
@@ -269,8 +415,24 @@ public final class Partita {
 	}
 
 	private void chiudi() {
+		if (mano.finale()) {
+			// Stoppa finale: le carte sono gia' raccolte, non si raccolgono di nuovo.
+			// Chi vince prende le puntate e tutto il piatto rimasto. Senza puntate
+			// il piatto va a chi ha il punto piu' alto sulle carte raccolte.
+			int vincitore = mano.senzaPuntate() ? classifica().getFirst() : mano.vincitori().getFirst();
+			giocatori.get(vincitore).aggiungiFiches(mano.totalePuntate() + piatto);
+			piatto = 0;
+			giocatori.forEach(Giocatore::cambio);
+			return;
+		}
 		for (int giocatore = 0; giocatore < giocatori.size(); giocatore++) {
 			giocatori.get(giocatore).raccogli(mano.carteDi(giocatore));
+		}
+		if (mano.puntino() > 0) {
+			// Nel puntino non ci sono puntate ne' fiche dal piatto: il piatto a
+			// parte e' gia' stato pagato in Mano a chi ha detto il punto piu' alto.
+			giocatori.forEach(Giocatore::cambio);
+			return;
 		}
 		if (mano.senzaPuntate()) {
 			pagaDalPiatto(cartaro);
@@ -283,7 +445,7 @@ public final class Partita {
 		giocatori.forEach(Giocatore::cambio);
 	}
 
-	/** All'inizio della partita ogni giocatore mette un gettone nel piatto del tavolo. */
+	/** All'inizio della partita ogni giocatore mette una fiche nel piatto del tavolo. */
 	private void pagaPiattoIniziale(Giocatore giocatore) {
 		giocatore.scalaFiches(1);
 		piatto++;
@@ -295,6 +457,14 @@ public final class Partita {
 		}
 		piatto--;
 		giocatori.get(giocatore).aggiungiFiches(1);
+	}
+
+	private Mano nuovaManoFinale() {
+		List<List<Carta>> carte = new ArrayList<>(giocatori.size());
+		for (Giocatore giocatore : giocatori) {
+			carte.add(new ArrayList<>(giocatore.raccolte()));
+		}
+		return new Mano(maniTotali() + 1, cartaro, giocatori, carte, true);
 	}
 
 	private Mano nuovaMano() {

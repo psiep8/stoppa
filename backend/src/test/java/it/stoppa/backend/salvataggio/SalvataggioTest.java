@@ -85,10 +85,11 @@ class SalvataggioTest {
 		StatoTavolo ripresa = dopo.tavolo().stato(codice, sessione);
 		assertEquals(avviata, ripresa, "la partita ripresa deve essere identica");
 		assertTrue(ripresa.toccaATe(), "dopo l'avvio tocca a chi ha creato la stanza");
+		assertFalse(ripresa.sceltaOrdine(), "con quattro giocatori non c'e' scelta: mani 3+3+3+1");
 
-		StatoTavolo mossa = dopo.tavolo().passa(codice, sessione);
-		assertTrue(mossa.eventi().contains("Peppa passa"), mossa.eventi().toString());
-		assertEquals(ripresa.mano().numero(), mossa.mano().numero(), "passare non cambia la mano");
+				StatoTavolo mossa = dopo.tavolo().passa(codice, sessione);
+				assertTrue(mossa.eventi().contains("Peppa passa"), mossa.eventi().toString());
+				assertEquals(ripresa.mano().numero(), mossa.mano().numero(), "passare non cambia la mano");
 	}
 
 	@Test
@@ -100,10 +101,16 @@ class SalvataggioTest {
 		prima.lobby().impostaPosti(codice, 5, sessione);
 		prima.lobby().impostaStoppone(codice, true, sessione);
 		prima.lobby().avvia(codice, sessione);
+		prima.tavolo().scegliOrdine(codice, sessione, "PUNTINO_ULTIMO");
 
 		StatoTavolo stato = finoAlloStoppone(prima, codice, sessione);
 		assertNotNull(stato.stoppone(), "lo stoppone deve essere partito");
-		stato = giocaStoppone(prima, codice, sessione, stato);
+		// Lo Stoppone parte da Bot 1; si gioca fino al turno di Peppa.
+		int passi = 0;
+		while (!stato.toccaATe() && passi++ < MAX_MOSSE) {
+			stato = giocaStoppone(prima, codice, sessione, stato);
+		}
+		assertTrue(stato.toccaATe(), "deve toccare a Peppa, ultima del giro");
 		stato = giocaStoppone(prima, codice, sessione, stato);
 		assertFalse(stato.stoppone().finito(), "lo stoppone deve essere ancora aperto");
 		StopponeTavolo sospeso = stato.stoppone();
@@ -144,8 +151,10 @@ class SalvataggioTest {
 				stato = impianto.tavolo().dichiara(codice, sessione, stato.tuoiPunti());
 			}
 			else if (stato.puoiRispondere()) {
-				stato = stato.puoiContestare() ? impianto.tavolo().contesta(codice, sessione)
-						: impianto.tavolo().accetta(codice, sessione);
+				// nel puntino non si contesta: si dice sei buono
+				stato = stato.mano().puntino() > 0 || !stato.puoiContestare()
+						? impianto.tavolo().accetta(codice, sessione)
+						: impianto.tavolo().contesta(codice, sessione);
 			}
 			else if (stato.mano().chiusa()) {
 				assertTrue(stato.puoiProssimaMano(), "la mano chiusa la manda avanti il cartaro");
@@ -163,10 +172,18 @@ class SalvataggioTest {
 		return null;
 	}
 
-	/** Una mossa dello Stoppone: si apre con la prima carta, altrimenti si passa. */
+	/** Una mossa dello Stoppone: si butta la prima carta ammessa, altrimenti si passa. */
 	private StatoTavolo giocaStoppone(Impianto impianto, String codice, String sessione, StatoTavolo stato) {
 		assertTrue(stato.toccaATe(), "tocca a me: " + stato.stoppone());
-		return stato.stoppone().apertura() ? impianto.tavolo().giocaStoppone(codice, sessione, 0)
+		int indice = stato.stoppone().ammesse().indexOf(true);
+		return indice >= 0 ? impianto.tavolo().giocaStoppone(codice, sessione, indice)
+				: impianto.tavolo().passaStoppone(codice, sessione);
+	}
+
+	/** Una mossa di bot nello Stoppone: gioca senza controlli, il turno resta suo finche' passa. */
+	private StatoTavolo giocaUnaMossaStoppone(Impianto impianto, String codice, String sessione, StatoTavolo stato) {
+		int indice = stato.stoppone().ammesse().indexOf(true);
+		return indice >= 0 ? impianto.tavolo().giocaStoppone(codice, sessione, indice)
 				: impianto.tavolo().passaStoppone(codice, sessione);
 	}
 
@@ -179,8 +196,14 @@ class SalvataggioTest {
 		prima.lobby().impostaPosti(codice, 5, sessione);
 		prima.lobby().impostaStoppone(codice, true, sessione);
 		prima.lobby().avvia(codice, sessione);
+		prima.tavolo().scegliOrdine(codice, sessione, "PUNTINO_ULTIMO");
 
 		StatoTavolo stato = finoAlloStoppone(prima, codice, sessione);
+		int passi = 0;
+		while (!stato.toccaATe() && passi++ < MAX_MOSSE) {
+			stato = giocaStoppone(prima, codice, sessione, stato);
+		}
+		assertTrue(stato.toccaATe(), "deve toccare a Peppa, ultima del giro");
 		stato = giocaStoppone(prima, codice, sessione, stato);
 		assertTrue(prima.salvataggio().salva());
 
@@ -199,9 +222,37 @@ class SalvataggioTest {
 				"il vecchio salvataggio non deve essere messo da parte");
 		StatoTavolo ripreso = dopo.tavolo().stato(codice, sessione);
 		assertEquals(stato.stoppone(), ripreso.stoppone(), "lo stoppone ripreso deve essere identico");
-		assertTrue(ripreso.toccaATe(), "dopo il riavvio tocca a me");
-		ripreso = giocaStoppone(dopo, codice, sessione, ripreso);
+		assertEquals(stato.toccaATe(), ripreso.toccaATe(), "stesso turno al riavvio");
+		// Si gioca fino al turno di Peppa o alla fine dello Stoppone.
+		int passiDopo = 0;
+		while (!ripreso.stoppone().finito() && !ripreso.toccaATe() && passiDopo++ < MAX_MOSSE) {
+			ripreso = giocaUnaMossaStoppone(dopo, codice, sessione, ripreso);
+		}
+		if (ripreso.toccaATe()) {
+			ripreso = giocaStoppone(dopo, codice, sessione, ripreso);
+		}
 		assertNotNull(ripreso.stoppone(), "la partita ripresa va avanti");
+	}
+
+	@Test
+	void unSalvataggioSenzaOrdineDelleManiSiCaricaAncora() throws IOException {
+		Impianto prima = impianto(true);
+		IngressoLobby ingresso = prima.lobby().crea("Peppa");
+		String codice = ingresso.stanza().codice();
+		String sessione = ingresso.sessione();
+		StatoTavolo avviata = prima.lobby().avvia(codice, sessione);
+		assertTrue(prima.salvataggio().salva());
+		String vecchio = Files.readString(file).replaceAll(",\"ordineMani\":\"[^\"]*\"", "")
+				.replaceAll("\"ordineMani\":\"[^\"]*\",", "")
+				.replaceAll(",\"ordineScelto\":(true|false)", "")
+				.replaceAll("\"ordineScelto\":(true|false),", "");
+		assertFalse(vecchio.contains("ordineMani"));
+		assertFalse(vecchio.contains("ordineScelto"));
+		Files.writeString(file, vecchio);
+		Impianto dopo = impianto(true);
+		dopo.salvataggio().carica();
+		assertFalse(Files.exists(cartella.resolve("stato.json.rotto")));
+		assertEquals("PUNTINO_ULTIMO", dopo.tavolo().stato(codice, sessione).ordineMani());
 	}
 
 	@Test
