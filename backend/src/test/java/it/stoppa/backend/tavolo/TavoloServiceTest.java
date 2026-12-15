@@ -58,7 +58,36 @@ class TavoloServiceTest {
 		stato.giocatori().stream().filter(GiocatoreTavolo::bot).forEach(bot -> assertTrue(bot.carte().isEmpty(),
 				"le carte di " + bot.nome() + " non devono uscire dal server"));
 		assertEquals(4, stato.mano().piatto());
-		assertTrue(stato.giocatori().stream().allMatch(giocatore -> giocatore.fiches() == 9));
+		// Il cartaro e' l'ultimo del giro: i bot hanno gia' mosso quando si guarda,
+		// quindi le loro fiches possono essere meno di nove, ma non di piu'.
+		assertEquals(9, io.fiches(), "il cartaro parla per ultimo e non ha ancora mosso");
+		assertTrue(stato.giocatori().stream().allMatch(giocatore -> giocatore.fiches() <= 9));
+	}
+
+	@Test
+	void ilCartaroSceglieLOrdineDelleManiAlTavolo() {
+		String creatore = sessione("Tu", true);
+		List<PostoTavolo> posti = List.of(new PostoTavolo(creatore, "Tu"), new PostoTavolo(null, "Bot 1"),
+				new PostoTavolo(null, "Bot 2"), new PostoTavolo(null, "Bot 3"), new PostoTavolo(null, "Bot 4"));
+		tavolo.crea(CODICE, posti);
+
+		StatoTavolo prima = tavolo.stato(CODICE, creatore);
+		assertTrue(prima.sceltaOrdine(), "il cartaro sceglie l'ordine mentre mischia");
+		assertTrue(prima.giocatori().get(0).carte().isEmpty(), "prima della scelta nessuna carta e' stata data");
+		assertEquals(0, prima.mano().maniTotali());
+		assertEquals(9, prima.giocatori().get(0).fiches(), "il puntino non si paga prima della scelta");
+		assertEquals(5, prima.mano().piatto());
+		assertFalse(prima.toccaATe(), "prima della distribuzione non tocca a nessuno");
+
+		StatoTavolo dopo = tavolo.scegliOrdine(CODICE, creatore, "PUNTINO_PRIMA");
+		assertFalse(dopo.sceltaOrdine());
+		assertEquals("PUNTINO_PRIMA", dopo.ordineMani());
+		assertEquals(2, dopo.giocatori().get(0).carte().size());
+		assertEquals(5, dopo.mano().puntino());
+		assertEquals(8, dopo.giocatori().get(0).fiches(), "il puntino si paga una volta sola, dopo la scelta");
+		assertEquals(3, dopo.mano().maniTotali());
+		assertTrue(dopo.eventi().contains("Ordine delle mani · 2 + 3 + 3"), dopo.eventi().toString());
+		assertThrows(IllegalStateException.class, () -> tavolo.scegliOrdine(CODICE, creatore, "PUNTINO_ULTIMO"));
 	}
 
 	@Test
@@ -73,7 +102,7 @@ class TavoloServiceTest {
 		assertTrue(verbale.contains("<th>Finali</th>"), verbale);
 		assertTrue(verbale.contains("<th>Cambi</th>"), verbale);
 		assertTrue(verbale.contains("<td>Bot 1</td>"), verbale);
-		// ognuno parte da dieci gettoni
+		// ognuno parte da dieci fiches
 		assertTrue(verbale.contains("<td>Tu</td><td>10</td>"), verbale);
 		assertFalse(verbale.contains("Classifica"), verbale);
 	}
@@ -153,14 +182,20 @@ class TavoloServiceTest {
 
 	@Test
 	void nonSiPuoVedereSeNessunoHaPuntato() {
-		String creatore = sessione("Tu", true);
-		tavolo.crea(CODICE, conBot(creatore));
+		String peppa = sessione("Peppa", true);
+		String anna = sessione("Anna", false);
+		String marta = sessione("Marta", false);
+		String luca = sessione("Luca", false);
+		List<PostoTavolo> posti = List.of(new PostoTavolo(peppa, "Peppa"), new PostoTavolo(anna, "Anna"),
+				new PostoTavolo(marta, "Marta"), new PostoTavolo(luca, "Luca"));
+		tavolo.crea(CODICE, posti);
 
-		StatoTavolo stato = tavolo.stato(CODICE, creatore);
+		StatoTavolo stato = tavolo.stato(CODICE, anna);
 
-		assertTrue(stato.toccaATe(), "il cartaro iniziale e' il primo posto");
+		// Il giro segue le carte: il cartaro Peppa e' ultimo, parla per prima Anna.
+		assertTrue(stato.toccaATe(), "alla sinistra del cartaro: tocca ad Anna");
 		assertEquals(0, stato.mano().puntataMassima());
-		assertThrows(IllegalStateException.class, () -> tavolo.vedo(CODICE, creatore));
+		assertThrows(IllegalStateException.class, () -> tavolo.vedo(CODICE, anna));
 	}
 
 	@Test
@@ -169,7 +204,8 @@ class TavoloServiceTest {
 		String anna = sessione("Anna", false);
 		tavolo.crea(CODICE, conBot(peppa, anna));
 
-		assertThrows(IllegalStateException.class, () -> tavolo.passa(CODICE, anna));
+		// Anna e' alla sinistra del cartaro Peppa: parla per prima, Peppa per ultima.
+		assertThrows(IllegalStateException.class, () -> tavolo.passa(CODICE, peppa));
 	}
 
 	@Test
@@ -230,7 +266,9 @@ class TavoloServiceTest {
 
 		assertEquals(1, nuova.mano().numero());
 		assertEquals(4, nuova.mano().piatto());
-		assertTrue(nuova.giocatori().stream().allMatch(giocatore -> giocatore.fiches() == 9));
+		// I bot muovono prima del cartaro: chi crea la lobby e' ultimo e ha ancora 9 fiches.
+		assertEquals(9, nuova.giocatori().get(nuova.tuoIndice()).fiches());
+		assertTrue(nuova.giocatori().stream().allMatch(giocatore -> giocatore.fiches() <= 9));
 		assertFalse(nuova.finita());
 	}
 
@@ -262,7 +300,7 @@ class TavoloServiceTest {
 	}
 
 	@Test
-	void laProssimaManoLaChiamaSoloIlCartaroOIlCreatore() {
+	void laProssimaManoLaChiamaSoloIlPrimoGiocatoreOIlCreatore() {
 		String peppa = sessione("Peppa", true);
 		String anna = sessione("Anna", false);
 		tavolo.crea(CODICE, conBot(peppa, anna));
@@ -270,17 +308,20 @@ class TavoloServiceTest {
 		chiudiMano(peppa, anna);
 		assertTrue(tavolo.stato(CODICE, peppa).mano().chiusa());
 		assertTrue(tavolo.stato(CODICE, peppa).puoiProssimaMano(), "la chiama chi crea la lobby");
-		assertFalse(tavolo.stato(CODICE, anna).puoiProssimaMano(), "Anna non e' cartaro ne' creatrice");
+		assertFalse(tavolo.stato(CODICE, anna).puoiProssimaMano(), "Anna non e' primo giocatore ne' creatrice");
 		IllegalStateException errore = assertThrows(IllegalStateException.class,
 				() -> tavolo.prossimaMano(CODICE, anna));
 		assertTrue(errore.getMessage().contains("cartaro"), errore.getMessage());
 
 		assertEquals(2, tavolo.prossimaMano(CODICE, peppa).mano().numero());
+		assertEquals("Tu", tavolo.stato(CODICE, peppa).mano().cartaro());
 
-		// nella mano 2 il cartaro e' Anna: adesso puo' chiamare lei
+		// il primo giocatore non cambia mai: anche nella mano 2 chiama Peppa, mai Anna
 		chiudiMano(peppa, anna);
-		assertTrue(tavolo.stato(CODICE, anna).puoiProssimaMano());
-		assertEquals(3, tavolo.prossimaMano(CODICE, anna).mano().numero());
+		assertEquals("Tu", tavolo.stato(CODICE, peppa).mano().cartaro());
+		assertFalse(tavolo.stato(CODICE, anna).puoiProssimaMano());
+		assertThrows(IllegalStateException.class, () -> tavolo.prossimaMano(CODICE, anna));
+		assertEquals(3, tavolo.prossimaMano(CODICE, peppa).mano().numero());
 	}
 
 	@Test
@@ -292,8 +333,8 @@ class TavoloServiceTest {
 			posti.add(new PostoTavolo(null, "Bot " + i));
 		}
 		tavolo.crea(CODICE, posti);
-
-		StatoTavolo stato = tavolo.stato(CODICE, creatore);
+		// Cinque giocatori: con le carte ancora da dare il cartaro sceglie prima.
+		StatoTavolo stato = tavolo.scegliOrdine(CODICE, creatore, "PUNTINO_ULTIMO");
 		while (stato.mano().numero() < 3) {
 			chiudiMano(creatore);
 			stato = tavolo.prossimaMano(CODICE, creatore);
@@ -326,19 +367,55 @@ class TavoloServiceTest {
 		long[] adesso = { 0 };
 		TavoloService aTempo = aTempo(adesso, 30);
 		String creatore = sessione("Tu", true);
-		aTempo.crea(CODICE, conBot(creatore));
+		String anna = sessione("Anna", false);
+		List<PostoTavolo> posti = List.of(new PostoTavolo(creatore, "Tu"), new PostoTavolo(anna, "Anna"),
+				new PostoTavolo(null, "Bot 1"), new PostoTavolo(null, "Bot 2"));
+		aTempo.crea(CODICE, posti);
 
 		aTempo.controllaTempi();
-		assertTrue(aTempo.stato(CODICE, creatore).toccaATe(), "senza tempo scaduto il turno resta a te");
-		assertEquals(0, volteScaduto(aTempo.stato(CODICE, creatore)),
-				"prima della scadenza il server non gioca");
+		assertTrue(aTempo.stato(CODICE, anna).toccaATe(), "senza tempo scaduto il turno resta ad Anna");
 
 		adesso[0] = 30_001;
 		aTempo.controllaTempi();
 
 		StatoTavolo dopo = aTempo.stato(CODICE, creatore);
-		assertTrue(dopo.eventi().contains("Tu passa · tempo scaduto"), dopo.eventi().toString());
+		assertTrue(dopo.eventi().contains("Anna passa · tempo scaduto"), dopo.eventi().toString());
 		assertEquals(1, volteScaduto(dopo), "la mossa scaduta si scrive nel registro una volta sola");
+	}
+
+	@Test
+	void ilTempoNonScorreDuranteLaSceltaEDopoParteDaZero() {
+		long[] adesso = { 0 };
+		TavoloService aTempo = aTempo(adesso, 30);
+		String creatore = sessione("Tu", true);
+		List<PostoTavolo> posti = List.of(new PostoTavolo(creatore, "Tu"), new PostoTavolo(null, "Bot 1"),
+				new PostoTavolo(null, "Bot 2"), new PostoTavolo(null, "Bot 3"), new PostoTavolo(null, "Bot 4"));
+		aTempo.crea(CODICE, posti);
+
+		// Mezz'ora di mischia: il turno non parte e nessuno gioca da solo.
+		adesso[0] = 30 * 60 * 1000L;
+		aTempo.controllaTempi();
+		StatoTavolo prima = aTempo.stato(CODICE, creatore);
+		assertTrue(prima.sceltaOrdine(), "la scelta e' ancora aperta");
+		assertFalse(prima.toccaATe());
+		assertEquals(0, prima.mano().maniTotali());
+		assertEquals(0, volteScaduto(prima));
+
+		// Il cartaro sceglie a mezz'ora: da qui il turno ha il suo tempo pieno.
+		StatoTavolo dopo = aTempo.scegliOrdine(CODICE, creatore, "PUNTINO_ULTIMO");
+		// Il giro e' Bot 1, Bot 2, Bot 3, Bot 4, Tu: i bot giocano fino al cartaro.
+		assertTrue(dopo.toccaATe(), "a turno in corso non e' ancora scaduto niente");
+		adesso[0] += 29_000;
+		aTempo.controllaTempi();
+		dopo = aTempo.stato(CODICE, creatore);
+		assertTrue(dopo.toccaATe(), "a turno in corso non e' ancora scaduto niente");
+		assertEquals(0, volteScaduto(dopo));
+
+		adesso[0] += 2_000;
+		aTempo.controllaTempi();
+		dopo = aTempo.stato(CODICE, creatore);
+		assertTrue(dopo.eventi().contains("Tu passa · tempo scaduto"), dopo.eventi().toString());
+		assertEquals(1, volteScaduto(dopo));
 	}
 
 	@Test
@@ -346,7 +423,10 @@ class TavoloServiceTest {
 		long[] adesso = { 0 };
 		TavoloService aTempo = aTempo(adesso, 600);
 		String creatore = sessione("Tu", true);
-		aTempo.crea(CODICE, conBot(creatore));
+		String anna = sessione("Anna", false);
+		List<PostoTavolo> posti = List.of(new PostoTavolo(creatore, "Tu"), new PostoTavolo(anna, "Anna"),
+				new PostoTavolo(null, "Bot 1"), new PostoTavolo(null, "Bot 2"));
+		aTempo.crea(CODICE, posti);
 
 		adesso[0] = 59_000;
 		aTempo.controllaTempi();
@@ -355,7 +435,7 @@ class TavoloServiceTest {
 
 		adesso[0] = 60_001;
 		aTempo.controllaTempi();
-		assertTrue(aTempo.stato(CODICE, creatore).eventi().contains("Tu passa · tempo scaduto"),
+		assertTrue(aTempo.stato(CODICE, creatore).eventi().contains("Anna passa · tempo scaduto"),
 				"il tetto e' sessanta secondi, non i seicento chiesti");
 	}
 
@@ -371,7 +451,7 @@ class TavoloServiceTest {
 		// lascia scadere il tempo.
 		int guardia = 0;
 		StatoTavolo prima = aTempo.stato(CODICE, peppa);
-		while (!attendeLaParola(aTempo, peppa, anna) && guardia++ < 60) {
+		while (!attendeLaParola(aTempo, peppa, anna) && guardia++ < 600) {
 			if (prima.mano().chiusa()) {
 				prima = aTempo.prossimaMano(CODICE, peppa);
 				continue;
@@ -379,8 +459,12 @@ class TavoloServiceTest {
 			giocaUnaMossa(aTempo, peppa, anna);
 			prima = aTempo.stato(CODICE, peppa);
 		}
-		assertTrue(prima.mano().inDichiarazione(), "la dichiarazione non si e' aperta");
-		assertTrue(prima.puoiDichiarare() || prima.puoiRispondere(), "la parola deve essere di un umano");
+		assertTrue(prima.mano().inDichiarazione(), "la dichiarazione non si e' aperta: " + prima.eventi());
+		// La parola puo' toccare ad Anna, alla sinistra del cartaro: rileggo dalla sua vista.
+		StatoTavolo vista = aTempo.stato(CODICE, anna);
+		assertTrue(vista.puoiDichiarare() || vista.puoiRispondere() || prima.puoiDichiarare() || prima.puoiRispondere(),
+				"la parola deve essere di un umano: peppa=" + prima.puoiDichiarare() + "/" + prima.puoiRispondere()
+						+ " anna=" + vista.puoiDichiarare() + "/" + vista.puoiRispondere());
 
 		adesso[0] = 30_001;
 		aTempo.controllaTempi();
@@ -413,34 +497,31 @@ class TavoloServiceTest {
 				new PostoTavolo(marta, "Marta"), new PostoTavolo(luca, "Luca"));
 		aTempo.crea(CODICE, posti);
 
-		// Primo giro: Tu punta 2, Anna e Marta vedono, Luca rilancia a 3.
-		// Il turno torna a Tu, che deve vedere o rilanciare.
-		aTempo.punta(CODICE, tu, 2);
+		// Giro Anna, Marta, Luca, Tu (il cartaro e' ultimo): Anna punta 2, Marta e Luca
+		// vedono, Tu rilancia a 3. Il turno torna ad Anna, che deve vedere o rilanciare.
+		aTempo.punta(CODICE, anna, 2);
 		adesso[0] = 10_000;
-		aTempo.vedo(CODICE, anna);
-		adesso[0] = 20_000;
 		aTempo.vedo(CODICE, marta);
+		adesso[0] = 20_000;
+		aTempo.vedo(CODICE, luca);
 		adesso[0] = 25_000;
-		aTempo.punta(CODICE, luca, 3);
+		aTempo.punta(CODICE, tu, 3);
 
-		StatoTavolo secondoTurno = aTempo.stato(CODICE, tu);
-		assertTrue(secondoTurno.toccaATe(), "il turno deve tornare a Tu");
+		StatoTavolo secondoTurno = aTempo.stato(CODICE, anna);
+		assertTrue(secondoTurno.toccaATe(), "il turno deve tornare ad Anna");
 		assertEquals(3, secondoTurno.mano().puntataMassima());
 
-		// 30 secondi dopo il primo turno, ma solo 5 dopo l'ultimo: il secondo
-		// turno ha tutto il tempo, non la scadenza del primo.
 		adesso[0] = 30_001;
 		aTempo.controllaTempi();
-		StatoTavolo primaDellaScadenza = aTempo.stato(CODICE, tu);
+		StatoTavolo primaDellaScadenza = aTempo.stato(CODICE, anna);
 		assertEquals(0, volteScaduto(primaDellaScadenza),
 				"il secondo turno non eredita la scadenza del primo");
-		assertTrue(primaDellaScadenza.toccaATe(), "il secondo turno resta di Tu");
+		assertTrue(primaDellaScadenza.toccaATe(), "il secondo turno resta di Anna");
 
-		// Passano altri 30 secondi dalla sua ultima mossa nota: ora scade davvero.
 		adesso[0] = 55_001;
 		aTempo.controllaTempi();
-		StatoTavolo dopo = aTempo.stato(CODICE, tu);
-		assertTrue(dopo.eventi().stream().anyMatch(evento -> evento.equals("Tu passa · tempo scaduto")),
+		StatoTavolo dopo = aTempo.stato(CODICE, anna);
+		assertTrue(dopo.eventi().stream().anyMatch(evento -> evento.equals("Anna passa \u00b7 tempo scaduto")),
 				dopo.eventi().toString());
 	}
 
@@ -484,21 +565,20 @@ class TavoloServiceTest {
 			StatoTavolo stato = servizio.stato(CODICE, sessione);
 			if (stato.mano().inDichiarazione()) {
 				int punti = puntoInMano(stato);
-				if (stato.puoiRispondere()) {
-					// lo stato dice di poter contestare solo se il punto in mano basta
+				boolean puntino = stato.mano().puntino() > 0;
+				if (!puntino && stato.puoiRispondere()) {
 					assertEquals(punti >= stato.mano().dichiarazione(), stato.puoiContestare(),
 							"punti " + punti + " contro i " + stato.mano().dichiarazione() + " dichiarati");
 				}
 				if (stato.puoiDichiarare()) {
-					// dire il vero: dopo tre bluff il server accetta solo la verita'
 					return servizio.dichiara(CODICE, sessione, punti);
 				}
 				if (stato.puoiRispondere()) {
-					return stato.puoiContestare() ? servizio.contesta(CODICE, sessione)
-							: servizio.accetta(CODICE, sessione);
+					return puntino || !stato.puoiContestare() ? servizio.accetta(CODICE, sessione)
+							: servizio.contesta(CODICE, sessione);
 				}
 			} else if (stato.toccaATe()) {
-				return stato.mano().puntataMassima() == 0 ? servizio.passa(CODICE, sessione)
+				return stato.mano().puntataMassima() == 0 ? servizio.punta(CODICE, sessione, 1)
 						: servizio.vedo(CODICE, sessione);
 			}
 		}

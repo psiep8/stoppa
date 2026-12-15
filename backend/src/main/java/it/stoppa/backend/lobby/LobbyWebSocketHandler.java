@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
  * canale, quindi non serve interrogare il server per sapere cosa succede.
  *
  * Dopo {@code entra} ogni messaggio e' una mossa ({@code passa}, {@code vedo},
- * {@code punta} con {@code gettoni}, {@code prossima-mano}, {@code nuova-partita}).
+ * {@code punta} con {@code gettoni} (il nome storico del campo API), {@code prossima-mano}, {@code nuova-partita}).
  * {@code {"tipo":"stato"}} chiede una risincronizzazione.
  */
 @Component
@@ -188,7 +188,7 @@ public class LobbyWebSocketHandler extends TextWebSocketHandler {
 
 	private void eseguiPunta(String socketId, Integer gettoni) {
 		if (gettoni == null) {
-			throw new IllegalArgumentException("manca il numero di gettoni");
+			throw new IllegalArgumentException("manca il numero di fiches");
 		}
 		esegui(socketId, (codice, sessione) -> tavolo.punta(codice, sessione, gettoni));
 	}

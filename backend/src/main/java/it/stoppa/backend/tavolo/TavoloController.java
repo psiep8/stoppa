@@ -118,6 +118,13 @@ public class TavoloController {
 		return tavolo.piantaGiro(codice, sessione);
 	}
 
+	@PostMapping("/ordine")
+	public StatoTavolo ordine(@PathVariable String codice,
+			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione,
+			@RequestBody OrdineRichiesta richiesta) {
+		return tavolo.scegliOrdine(codice, sessione, richiesta.ordineMani());
+	}
+
 	@PostMapping("/prossima-mano")
 	public StatoTavolo prossimaMano(@PathVariable String codice,
 			@RequestHeader(value = SessioniService.HEADER, required = false) String sessione) {
@@ -134,6 +141,9 @@ public class TavoloController {
 	}
 
 	public record StopponeGiocaRichiesta(int indice) {
+	}
+
+	public record OrdineRichiesta(String ordineMani) {
 	}
 
 }

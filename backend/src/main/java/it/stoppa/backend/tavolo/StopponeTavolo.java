@@ -8,7 +8,18 @@ import java.util.List;
  */
 public record StopponeTavolo(boolean finito, int turno, String nomeTurno, boolean apertura, int richiesto,
 		boolean toccaATe, List<CartaTavolo> tueCarte, List<CartaTavolo> ultimeGiocate,
-		List<GiocatoreStoppone> giocatori, String vincitore, List<VoceStoppone> pagamenti) {
+		List<GiocatoreStoppone> giocatori, String vincitore, List<VoceStoppone> pagamenti,
+		List<Boolean> ammesse) {
+
+	/** Vecchi salvataggi e chiamanti senza lista: nessuna carta ammessa marcata. */
+	public StopponeTavolo {
+		if (ammesse == null) {
+			ammesse = List.of();
+		}
+		if (ammesse.isEmpty() && tueCarte != null && !tueCarte.isEmpty()) {
+			ammesse = tueCarte.stream().map(carta -> Boolean.FALSE).toList();
+		}
+	}
 
 	public record GiocatoreStoppone(int indice, String nome, int rimaste, boolean eliminato) {
 	}

@@ -74,6 +74,7 @@ public class LobbyController {
 		return lobby.impostaStoppone(codice, richiesta.stoppone(), sessione);
 	}
 
+	/** L'ordine delle mani per tutta la partita: PUNTINO_PRIMA o PUNTINO_ULTIMO. */
 	public record StopponeRichiesta(boolean stoppone) {
 	}
 

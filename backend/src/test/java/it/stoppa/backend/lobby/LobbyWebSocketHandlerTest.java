@@ -19,7 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "stoppa.salvataggio.attivo=false")
+import it.stoppa.backend.tavolo.TavoloService;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = { "stoppa.salvataggio.attivo=false", "stoppa.bot.secondi=0" })
 class LobbyWebSocketHandlerTest {
 
 	@LocalServerPort
@@ -28,12 +30,18 @@ class LobbyWebSocketHandlerTest {
 	@Autowired
 	private LobbyService lobby;
 
+	@Autowired
+	private TavoloService tavolo;
+
 	@Test
 	void dueClientRicevonoLoStatoFiltratoELeMosse() throws Exception {
 		IngressoLobby peppa = lobby.crea("Peppa");
 		String codice = peppa.stanza().codice();
 		IngressoLobby anna = lobby.entra(codice, "Anna");
+		lobby.impostaPosti(codice, 4, peppa.sessione());
 		lobby.avvia(codice, peppa.sessione());
+		// Quattro giocatori, giro Bot 1, Bot 2, Anna, Peppa (bot fermi a tempo zero).
+		// Le carte sono 3+3+2+2: il puntino si paga a fine mazzo, non alla prima mano.
 
 		Cliente uno = new Cliente(port);
 		Cliente due = new Cliente(port);
@@ -46,14 +54,15 @@ class LobbyWebSocketHandlerTest {
 
 			assertTrue(statoUno.contains("\"nomeTuo\":\"Peppa\""), statoUno);
 			assertTrue(statoDue.contains("\"nomeTuo\":\"Anna\""), statoDue);
-			assertTrue(statoUno.contains("\"piatto\":7"), statoUno);
-			assertTrue(statoDue.contains("\"piatto\":7"), statoDue);
+			assertTrue(statoUno.contains("\"piatto\":4"), statoUno);
+			assertTrue(statoDue.contains("\"piatto\":4"), statoDue);
 			assertEquals(1, conta(statoUno, "\"carte\":[{"), "solo la mano di Peppa: " + statoUno);
 			assertEquals(1, conta(statoDue, "\"carte\":[{"), "solo la mano di Anna: " + statoDue);
 
 			due.invia("{\"tipo\":\"passa\"}");
-			String errore = due.prossimo("\"tipo\":\"errore\"");
-			assertTrue(errore.contains("non e' il tuo turno"), errore);
+			String dopoAnna = due.prossimo("Anna passa");
+			assertTrue(dopoAnna.contains("\"eventi\""), dopoAnna);
+			uno.prossimo("Anna passa");
 
 			uno.invia("{\"tipo\":\"passa\"}");
 			String dopoUno = uno.prossimo("Peppa passa");
@@ -72,7 +81,9 @@ class LobbyWebSocketHandlerTest {
 		IngressoLobby peppa = lobby.crea("Peppa");
 		String codice = peppa.stanza().codice();
 		IngressoLobby anna = lobby.entra(codice, "Anna");
+		lobby.impostaPosti(codice, 4, peppa.sessione());
 		lobby.avvia(codice, peppa.sessione());
+		// Quattro giocatori, giro Bot 1, Bot 2, Anna, Peppa: la mossa REST e' di Peppa.
 
 		Cliente uno = new Cliente(port);
 		Cliente due = new Cliente(port);
@@ -81,6 +92,11 @@ class LobbyWebSocketHandlerTest {
 			due.entra(codice, anna.sessione());
 			uno.prossimo("\"tipo\":\"stato\"");
 			due.prossimo("\"tipo\":\"stato\"");
+
+			// Anna passa via socket, poi la mossa REST di Peppa arriva a tutti.
+			due.invia("{\"tipo\":\"passa\"}");
+			due.prossimo("Anna passa");
+			uno.prossimo("Anna passa");
 
 			HttpResponse<String> risposta = post("/api/tavolo/" + codice + "/passa", peppa.sessione());
 
@@ -184,7 +200,8 @@ class LobbyWebSocketHandlerTest {
 		IngressoLobby peppa = lobby.crea("Peppa");
 		String codice = peppa.stanza().codice();
 		lobby.avvia(codice, peppa.sessione());
-
+		// Sei giocatori: 40/6=6, mani 3+3 senza mano da due. Il mazzo va
+		// distribuito subito, una volta sola, senza scelta del cartaro.
 		Cliente primo = new Cliente(port);
 		try {
 			primo.entra(codice, peppa.sessione());

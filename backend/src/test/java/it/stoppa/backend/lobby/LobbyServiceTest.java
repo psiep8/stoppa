@@ -93,9 +93,9 @@ class LobbyServiceTest {
 		assertEquals("Peppa", tavolo.giocatori().getFirst().nome());
 		assertTrue(tavolo.giocatori().stream().skip(1).allMatch(giocatore -> giocatore.nome().startsWith("Bot")));
 		assertEquals(6, tavolo.mano().piatto());
-		assertTrue(tavolo.giocatori().stream().allMatch(giocatore -> giocatore.fiches() == 9));
+		// Le carte (3+3) aumentano il piatto una sola volta; Peppa parla per ultima.
+		assertEquals(9, tavolo.giocatori().get(tavolo.tuoIndice()).fiches(), "6 fiches in piatto, nessun puntino alla prima mano");
 	}
-
 	@Test
 	void chiEntraRiceveIlProprioPostoEUnPostoAlTavolo() {
 		IngressoLobby creatore = lobby.crea("Peppa");

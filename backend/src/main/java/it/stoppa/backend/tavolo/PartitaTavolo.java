@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
+import it.stoppa.backend.game.OrdineMani;
 import it.stoppa.backend.game.Partita;
 import it.stoppa.backend.salvataggio.TavoloSalvato;
 
@@ -67,8 +68,13 @@ final class PartitaTavolo {
 				partita.salva());
 	}
 
+	/**
+	 * Una partita nuova nasce senza carte: il mazzo si mescola e si distribuisce
+	 * una volta sola, quando il cartaro sceglie l'ordine delle mani.
+	 */
 	Partita nuovaPartita() {
-		return new Partita(posti.stream().map(PostoTavolo::nome).toList(), random, stoppone);
+		return new Partita(posti.stream().map(PostoTavolo::nome).toList(), random, stoppone,
+				OrdineMani.PUNTINO_ULTIMO, false);
 	}
 
 	/** Il posto che appartiene a questa sessione, o un errore: nessun indice dal client. */

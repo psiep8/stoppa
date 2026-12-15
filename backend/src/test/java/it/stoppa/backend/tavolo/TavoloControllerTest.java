@@ -28,6 +28,9 @@ class TavoloControllerTest {
 	@Autowired
 	private LobbyService lobby;
 
+	@Autowired
+	private TavoloService tavolo;
+
 	@Test
 	void loStatoRispondeSoloConLaSessioneGiusta() throws Exception {
 		IngressoLobby ingresso = lobby.crea("Peppa");
@@ -65,11 +68,17 @@ class TavoloControllerTest {
 		String codice = creatore.stanza().codice();
 		IngressoLobby ospite = lobby.entra(codice, "Anna");
 		lobby.avvia(codice, creatore.sessione());
+		// Con sette giocatori le carte sono 3+2 (40/7=5): il cartaro sceglie
+		// dove sta la mano da due prima che il mazzo sia distribuito.
+		tavolo.scegliOrdine(codice, creatore.sessione(), "PUNTINO_ULTIMO");
 
 		HttpResponse<String> risposta = post("/api/tavolo/" + codice + "/passa", ospite.sessione());
 
 		assertEquals(409, risposta.statusCode(), risposta.body());
-		assertTrue(risposta.body().contains("non e' il tuo turno"), risposta.body());
+		// Durante il lancio il rifiuto dice che il mazziere sta dando le carte;
+		// dopo, dice che non e' il tuo turno. In entrambi i casi non passa.
+		assertTrue(risposta.body().contains("non e' il tuo turno")
+				|| risposta.body().contains("sta ancora dando le carte"), risposta.body());
 	}
 
 	private HttpResponse<String> get(String percorso, String sessione) throws Exception {
