@@ -1,10 +1,11 @@
 import { Component, input } from '@angular/core';
-import { ManoTavolo, quantitaPunti as puntiTesto } from './gioco';
+import { GiocatoreTavolo, ManoTavolo, quantitaPunti as puntiTesto } from './gioco';
 
 /**
- * I fumetti della dichiarazione a fine mano: la POV e il tavolo mostrano gli
- * stessi testi, quindi il blocco sta qui una volta sola. Nella mano col
- * puntino non si mostra: l'esito del puntino prende il posto.
+ * I fumetti della dichiarazione: durante la dichiarazione si vedono le risposte
+ * «Sei buono.» di chi accetta; a fine mano resta l'esito. La POV e il tavolo
+ * mostrano gli stessi testi, quindi il blocco sta qui una volta sola. Nella
+ * mano col puntino non si mostra: l'esito del puntino prende il posto.
  */
 @Component({
   selector: 'app-esito-dichiarazione',
@@ -12,6 +13,15 @@ import { ManoTavolo, quantitaPunti as puntiTesto } from './gioco';
   template: `
     @if (mano().puntino === 0) {
       <div class="fumetti">
+        @for (voce of mano().risposte; track voce.giocatore; let i = $index) {
+          @if (voce.buono) {
+            <p class="fumetto risposta" style="--i: {{ i + 1 }}">
+              <span class="chi">{{ giocatori()[voce.giocatore].nome }}</span>
+              «Sei buono.»
+            </p>
+          }
+        }
+        @if (!mano().inDichiarazione) {
         @if (mano().esitoDichiarazione === 'non-sei-buono') {
           <p class="fumetto bluff" style="--i: 0">
             <span class="chi">{{ mano().dichiarante }}</span>
@@ -37,12 +47,15 @@ import { ManoTavolo, quantitaPunti as puntiTesto } from './gioco';
             «Nessuno contesta: è mia con {{ mano().dichiarazione }} {{ quantitaPunti(mano().dichiarazione) }}.»
           </p>
         }
+        }
       </div>
     }
   `,
 })
 export class EsitoDichiarazione {
   readonly mano = input.required<ManoTavolo>();
+
+  readonly giocatori = input.required<GiocatoreTavolo[]>();
 
   protected readonly quantitaPunti = puntiTesto;
 }

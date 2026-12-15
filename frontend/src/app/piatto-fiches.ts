@@ -61,17 +61,18 @@ type Sparsa = { i: number; x: number; y: number; r: number; s: number };
 
       @media (min-width: 900px) {
         .piatto-fiches {
-          height: 96px;
+          width: clamp(210px, 24vw, 270px);
+          height: 112px;
         }
 
         .piatto-fiches .ficha {
-          width: 30px;
-          height: 30px;
-          margin: -15px 0 0 -15px;
+          width: 38px;
+          height: 38px;
+          margin: -19px 0 0 -19px;
         }
 
         .conto {
-          font-size: 0.92rem;
+          font-size: 1.02rem;
         }
       }
     `,

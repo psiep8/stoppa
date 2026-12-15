@@ -18,9 +18,10 @@ import { GiocatoreTavolo } from './gioco';
           class="puntata"
           [attr.data-indice]="g.indice"
           [class.mia]="g.indice === tuoIndice()"
-          [class.raccolta]="raccogliendo()"
+          [class.raccolta]="raccogliendo() && g.indice !== vincitore()"
           [style.--dx]="(spostamenti()[g.indice]?.x ?? 0) + 'px'"
           [style.--dy]="(spostamenti()[g.indice]?.y ?? 0) + 'px'"
+          [style.--ord]="'' + (ordineRaccolta()[g.indice] ?? 0)"
         >
           <span class="puntata-nome">{{ g.nome }}</span>
           <span class="pila3d">
@@ -58,12 +59,13 @@ import { GiocatoreTavolo } from './gioco';
         gap: 1px;
         transform-style: preserve-3d;
         transition:
-          transform 0.8s cubic-bezier(0.4, 0.1, 0.2, 1),
-          opacity 0.25s 0.62s;
+          transform 0.95s cubic-bezier(0.3, 0.7, 0.2, 1) calc(var(--ord, 0) * 0.14s),
+          opacity 0.3s calc(var(--ord, 0) * 0.14s + 0.55s);
       }
 
       .puntata.raccolta {
-        transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.82);
+        /* il vincitore raccoglie: l'arco sale e si posa da lui */
+        transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 26px)) translateZ(70px) rotateZ(6deg) scale(0.85);
         opacity: 0;
       }
 
@@ -94,8 +96,8 @@ import { GiocatoreTavolo } from './gioco';
         height: 30px;
         margin-left: -15px;
         transform: rotateX(58deg) translateZ(calc(var(--i, 0) * 3.2px)) rotateZ(var(--giro, 0deg));
-        animation: getta 0.62s cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
-        animation-delay: calc(var(--i, 0) * 26ms);
+        animation: getta 0.78s cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+        animation-delay: calc(var(--i, 0) * 70ms);
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
       }
 
@@ -126,22 +128,50 @@ import { GiocatoreTavolo } from './gioco';
         font-size: 0.56rem;
       }
 
-      /* il lancio: arriva dall'alto ruotando e si posa sul panno */
+      @media (min-width: 900px) {
+        .pila3d {
+          width: 44px;
+          height: 58px;
+        }
+
+        .pila3d .ficha {
+          width: 40px;
+          height: 40px;
+          margin-left: -20px;
+        }
+
+        :host(.compatta) .pila3d {
+          width: 34px;
+          height: 44px;
+        }
+
+        :host(.compatta) .pila3d .ficha {
+          width: 30px;
+          height: 30px;
+          margin-left: -15px;
+        }
+      }
+
+      /* il lancio: arriva dall'alto ruotando, rimbalza una volta e si posa */
       @keyframes getta {
         0% {
           opacity: 0;
-          transform: rotateX(58deg) translateZ(170px) rotateZ(calc(var(--giro, 0deg) + 180deg)) scale(0.7);
+          transform: rotateX(58deg) translateZ(260px) rotateZ(calc(var(--giro, 0deg) + 180deg)) scale(0.65);
+        }
+        34% {
+          opacity: 1;
+          transform: rotateX(58deg) translateZ(calc(var(--i, 0) * 3.2px + 70px))
+            rotateZ(calc(var(--giro, 0deg) + 300deg)) scale(0.96);
         }
         58% {
-          opacity: 1;
-          transform: rotateX(58deg) translateZ(calc(var(--i, 0) * 3.2px + 24px))
-            rotateZ(calc(var(--giro, 0deg) + 320deg));
+          transform: rotateX(58deg) translateZ(calc(var(--i, 0) * 3.2px + 10px))
+            rotateZ(calc(var(--giro, 0deg) + 350deg));
         }
-        78% {
-          transform: rotateX(58deg) translateZ(calc(var(--i, 0) * 3.2px - 3px)) rotateZ(var(--giro, 0deg));
+        76% {
+          transform: rotateX(58deg) translateZ(calc(var(--i, 0) * 3.2px - 4px)) rotateZ(var(--giro, 0deg));
         }
-        90% {
-          transform: rotateX(58deg) translateZ(calc(var(--i, 0) * 3.2px + 2px)) rotateZ(var(--giro, 0deg));
+        88% {
+          transform: rotateX(58deg) translateZ(calc(var(--i, 0) * 3.2px + 5px)) rotateZ(var(--giro, 0deg));
         }
         100% {
           transform: rotateX(58deg) translateZ(calc(var(--i, 0) * 3.2px)) rotateZ(var(--giro, 0deg));
@@ -165,6 +195,9 @@ export class PuntateTavolo {
 
   protected readonly spostamenti = signal<Record<number, { x: number; y: number }>>({});
 
+  /** Quando ogni pila parte verso il vincitore: una alla volta, in ordine. */
+  protected readonly ordineRaccolta = signal<Record<number, number>>({});
+
   protected readonly raccogliendo = signal(false);
 
   private readonly clusters = viewChildren<ElementRef<HTMLElement>>('cluster');
@@ -176,6 +209,7 @@ export class PuntateTavolo {
       if (!chiusa) {
         this.raccogliendo.set(false);
         this.spostamenti.set({});
+        this.ordineRaccolta.set({});
         return;
       }
       // le pile esistono già: si misurano e poi partono verso il vincitore
@@ -213,6 +247,14 @@ export class PuntateTavolo {
       };
     }
     this.spostamenti.set(spostamenti);
+    const ordini: Record<number, number> = {};
+    let ordine = 0;
+    // La pila del vincitore resta: le altre si raccolgono una dopo l'altra.
+    for (const nodo of nodi) {
+      const indice = Number(nodo.nativeElement.dataset['indice']);
+      ordini[indice] = indice === this.vincitore() ? 99 : ordine++;
+    }
+    this.ordineRaccolta.set(ordini);
     requestAnimationFrame(() => this.raccogliendo.set(true));
   }
 }
