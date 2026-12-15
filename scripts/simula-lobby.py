@@ -18,6 +18,7 @@ import argparse
 import json
 import random
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -221,15 +222,48 @@ def gioca_lobby(api, esiti, quanti, rng, partite):
         if stato["finita"]:
             break
 
-        # ---- lo Stoppone ----
+        # ---- punto finale, prima dello Stoppone ----
+        if stato.get("puntoFinale"):
+            controlla(esiti, f"lobby da {quanti}: punto finale prima dello stoppone",
+                      bool(stato.get("classificaPunti")) and stato.get("stoppone") is None,
+                      str(stato.get("classificaPunti")))
+            if not mano.get("chiusa") or not stato["puoiProssimaMano"]:
+                controlla(esiti, f"lobby da {quanti}: punto finale, si va allo stoppone", False,
+                          "mano non chiusa o prossimo passo non possibile")
+                break
+            stato_p, corpo_p = api.chiama("POST", f"/api/tavolo/{codice}/prossima-mano", {}, sessione)
+            controlla(esiti, f"lobby da {quanti}: punto finale, stoppone partito",
+                      stato_p == 200 and corpo_p.get("stoppone") is not None,
+                      f"{stato_p} {corpo_p.get('stoppone')}")
+            if stato_p != 200:
+                break
+            mano_corrente = corpo_p
+            continue
+
+        # ---- lo Stoppone: una carta alla volta, i bot possono essere lenti ----
         stoppone = stato.get("stoppone")
         if stoppone and not stoppone["finito"]:
             if not stoppone["toccaATe"]:
-                controlla(esiti, f"lobby da {quanti}: stoppone mai fermo sui bot", False,
-                          f"turno di {stoppone['nomeTurno']}")
-                break
+                # I bot pensano qualche secondo: si aspetta, non e' un errore.
+                attesa_bot = 0
+                while not stoppone["toccaATe"] and attesa_bot < 30:
+                    time.sleep(0.5)
+                    stato_b, corpo_b = api.chiama(
+                        "GET", f"/api/tavolo/{codice}", None, sessione)
+                    if stato_b != 200:
+                        break
+                    mano_corrente = corpo_b
+                    stoppone = corpo_b.get("stoppone") or stoppone
+                    attesa_bot += 1
+                if not stoppone["toccaATe"]:
+                    controlla(esiti, f"lobby da {quanti}: stoppone mai fermo sui bot", False,
+                              f"turno di {stoppone['nomeTurno']}")
+                    break
+            ammesse = stoppone.get("ammesse") or []
             giocata = False
-            for indice in range(len(stoppone["tueCarte"])):
+            for indice, ammessa in enumerate(ammesse):
+                if not ammessa:
+                    continue
                 stato_g, corpo_g = api.chiama(
                     "POST", f"/api/tavolo/{codice}/stoppone/gioca", {"indice": indice}, sessione)
                 if stato_g == 200:
@@ -286,7 +320,8 @@ def gioca_lobby(api, esiti, quanti, rng, partite):
                     continue
                 break
             if stato["puoiRispondere"]:
-                mossa = "contesta" if stato["puoiContestare"] and rng.random() < 0.7 else "accetta"
+                # nel puntino puoiRispondere vuol dire "sei buono": mai contesta
+                mossa = "accetta" if mano.get("puntino", 0) > 0 else ("contesta" if stato["puoiContestare"] and rng.random() < 0.7 else "accetta")
                 stato_a, corpo_a = api.chiama("POST", f"/api/tavolo/{codice}/{mossa}", {}, sessione)
                 controlla(esiti, f"lobby da {quanti}: {mossa} accettato dal server",
                           stato_a == 200, f"{stato_a} {corpo_a}")

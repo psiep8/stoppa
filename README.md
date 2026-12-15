@@ -113,7 +113,10 @@ per lui e lo scrive nel registro con «tempo scaduto». Nelle puntate passa, nel
 dichiarazione dice il vero (o accetta, se deve rispondere), nello Stoppone passa.
 Il limite si cambia con `STOPPA_TURNO_SECONDI` (`stoppa.turno.secondi`) da 1 a 60;
 oltre 60 non si va. Il tempo riparte solo quando il turno cambia davvero, non a
-ogni richiesta dello stato.
+ogni richiesta dello stato. I bot, invece, «pensano» qualche secondo tra una
+mossa e l'altra (`STOPPA_BOT_SECONDI`, predefinito 2, da 0 a 10; con 0 le
+mosse sono immediate): cosi' si vede ogni mossa arrivare con calma, come se
+fosse una persona vera.
 
 ## Regole
 

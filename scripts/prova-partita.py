@@ -118,6 +118,8 @@ def scegli_dichiarazione(rng, stato, profilo):
 
 
 def scegli_risposta(rng, stato):
+    if stato["mano"].get("puntino", 0) > 0:
+        return "accetta"
     if stato["puoiContestare"] and rng.random() < 0.65:
         return "contesta"
     return "accetta"
@@ -448,7 +450,7 @@ def main():
             if not s["mano"]["inDichiarazione"]:
                 continue
             if s["puoiDichiarare"]:
-                punti = scegli_dichiarazione(rng, s, args.profilo)
+                punti = s["tuoiPunti"] if s["mano"].get("puntino", 0) > 0 else scegli_dichiarazione(rng, s, args.profilo)
                 stato_a, corpo_a = api.chiama(
                     "POST", f"/api/tavolo/{codice}/dichiara", {"punti": punti}, sessione
                 )
